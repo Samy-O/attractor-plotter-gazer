@@ -42,6 +42,9 @@ body{background:var(--bg);color:var(--ink);font:15.4px/1.45 var(--sans);display:
 .aboutText pre code{padding:0;border:0}
 .aboutText img{max-width:100%;height:auto;border-radius:6.6px}
 .aboutText hr{margin:22px 0;border:0;border-top:1px solid var(--line)}
+.aboutFoot{margin-top:33px;padding-top:15.4px;border-top:1px solid var(--line);font-size:13.2px;color:var(--muted)}
+.aboutFoot a{color:inherit;text-underline-offset:3px}
+.aboutFoot a:hover{color:var(--ink)}
 .aboutKeys{display:grid;grid-template-columns:minmax(160px,max-content) 1fr;gap:6.6px 22px;margin:0 0 17.6px}
 .aboutKeys dt{color:var(--ink);white-space:nowrap}
 .aboutKeys dd{margin:0;color:var(--muted)}
