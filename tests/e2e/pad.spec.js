@@ -101,7 +101,7 @@ test('dragging outside the triangle keeps the point on its edge', async ({ page 
 });
 
 test('the point follows the sliders, and warns when their values are off the triangle', async ({ page }) => {
-  const note = page.locator('#paramPad .hint').nth(1);
+  const note = page.locator('#paramPad .hint');   // the only hint left under the polygon: how to read it is in About
   await page.locator('#shuffle').click();
   await openPad(page);
   const labels = await padLabels(page);

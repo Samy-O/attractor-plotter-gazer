@@ -139,6 +139,15 @@ input[type=checkbox]:disabled{opacity:.4;cursor:default}
 input[type=checkbox]:focus-visible{outline:2.2px solid var(--ink);outline-offset:2.2px}
 .check[hidden]{display:none}
 .hint{color:var(--muted);font-size:13.2px;margin:0 0 11px}
+/* the system's equations, under the menu: a collapsible box, closed at first */
+.eqBox{margin:0 0 11px;border:1px solid var(--line);border-radius:6.6px}
+.eqBox summary{display:flex;align-items:center;gap:8.8px;padding:5.5px 8.8px;font-size:13.2px;color:var(--muted);cursor:pointer;list-style:none;border-radius:6.6px}
+.eqBox summary::-webkit-details-marker{display:none}
+.eqBox summary::before{content:"";width:5px;height:5px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(-45deg);flex:none;transition:transform .15s}
+.eqBox[open] summary::before{transform:rotate(45deg)}
+.eqBox summary:hover{color:var(--ink)}
+.eqBox pre{margin:0;padding:2.2px 8.8px 8.8px;overflow-x:auto}
+.eqBox code{font:500 13.2px/1.6 var(--mono);color:var(--ink)}
 input.num{width:110px;padding:3.3px 6.6px;font:500 13.2px var(--mono);text-align:right}
 #params.noLabel .tick{display:none}
 #labelOpts[hidden]{display:none}

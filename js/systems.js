@@ -65,6 +65,20 @@ export const SYSTEMS={
     f(s,P,o){const x=s[0],y=s[1],z=s[2],k=P.scale;
       o[0]=k*(Math.sin(P.a*y)+Math.cos(P.b*z))-x;o[1]=k*(Math.sin(P.a*z)+Math.cos(P.b*x))-y;o[2]=k*(Math.sin(P.a*x)+Math.cos(P.b*y))-z;}}
 };
+// The equations as shown in the System section (collapsible box under the menu): one line per variable, written with
+// the parameters' symbols (the first word of their label). Keep them in step with f() above.
+export const EQUATIONS={
+  lorenz:['dx/dt = σ(y − x)','dy/dt = x(ρ − z) − y','dz/dt = xy − βz'],
+  rossler:['dx/dt = −y − z','dy/dt = x + ay','dz/dt = b + z(x − c)'],
+  aizawa:['dx/dt = (z − b)x − dy','dy/dt = dx + (z − b)y','dz/dt = c + az − z³/3 − (x² + y²)(1 + ez) + fzx³'],
+  thomas:['dx/dt = sin(y) − bx','dy/dt = sin(z) − by','dz/dt = sin(x) − bz'],
+  halvorsen:['dx/dt = −ax − 4y − 4z − y²','dy/dt = −ay − 4z − 4x − z²','dz/dt = −az − 4x − 4y − x²'],
+  chen:['dx/dt = a(y − x)','dy/dt = (c − a)x − xz + cy','dz/dt = xy − bz'],
+  dadras:['dx/dt = y − ax + byz','dy/dt = cy − xz + z','dz/dt = dxy − ez'],
+  rabfab:['dx/dt = y(z − 1 + x²) + γx','dy/dt = x(3z + 1 − x²) + γy','dz/dt = −2z(α + xy)'],
+  chenlee:['dx/dt = ax − yz','dy/dt = by + xz','dz/dt = cz + xy/3'],
+  simone:['dx/dt = scale·(sin(ay) + cos(bz)) − x','dy/dt = scale·(sin(az) + cos(bx)) − y','dz/dt = scale·(sin(ax) + cos(by)) − z'],
+};
 export const TAGS={sigma:'SIGMA',rho:'RHO',beta:'BETA',alpha:'ALPHA',gamma:'GAMMA'};  // other parameters print as their upper-case letter
 export const TIPS={
   lorenz:{sigma:'Prandtl number: how strongly x is pulled toward y.',

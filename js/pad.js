@@ -40,13 +40,12 @@ export function makePad(box,s,onSet){
   const guides=tri?V.map(()=>mk('line','guide')):[],feet=V.map(()=>mk('circle','foot',{r:2.5}));
   const knob=mk('circle','knob',{r:7});
   const labels=lab.map(l=>mk('text',null,{x:l.x,y:l.y,'text-anchor':l.a}));
-  const hint=el('p','hint'),note=el('p','hint');
-  hint.textContent=tri?'Each corner is one parameter and its median is that parameter\'s slider. The centre gives the default values. Moving toward a corner raises that parameter and lowers the other two.'
-                      :'Each corner is one parameter. The centre gives the default values. Moving toward a corner raises that parameter and lowers the others. The dot on each spoke shows its value: centre is the minimum, halfway the default, the corner the maximum.';
+  // how to read the polygon is explained in the About overlay (description.md)
+  const note=el('p','hint');
   note.hidden=true;note.textContent='The current values are not on the '+name+', so the point shows the nearest match. Drag it to take over.';
   const legend=hasFun(s)?funLegend(s):null;
   const wrap=el('div','padWrap');wrap.append(svg);if(legend)wrap.append(legend.key);   // the legend sits over the top right of the polygon's box
-  box.append(wrap,hint,note);
+  box.append(wrap,note);
   let pos=[cx,cy],drag=false;
   // fun zone: just above the polygon's fill, under the guides and the point (see fun-shade.js)
   if(legend){
