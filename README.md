@@ -78,13 +78,9 @@ On Linux, Chromium may also need system libraries: `npx playwright install-deps 
 - `npm test` runs all three.
 - `npx playwright test -g "fun zone"` runs only the browser tests whose name matches.
 
-## Deployment
-
-The site is published to GitHub Pages by `.github/workflows/pages.yml` each time a pull request is merged into `main` (direct pushes to `main` are blocked). It runs the syntax check and unit tests, then publishes `index.html`, `description.md`, `css/` and `js/` as they are. Open pull requests get no preview: run the browser tests locally before merging. A manual redeploy is available from the Actions tab.
-
 ## How this was made
 
-This project was built with [Claude Code](https://claude.com/claude-code) (Anthropic) as a coding assistant. I chose the features, the design and the behaviour, tried each change and decided what stayed; Claude wrote most of the code and tests to those directions. The idea, the attractor choices and the About text's direction are mine.
+This project was built with [Claude Code](https://claude.com/claude-code) (Anthropic) as a coding assistant. I chose the features, the design and the behaviour, tried each change and decided what stayed. Claude wrote most of the code and tests. The idea, the attractor choices, the look and feel, and the About text's direction are mine.
 
 ## License
 
