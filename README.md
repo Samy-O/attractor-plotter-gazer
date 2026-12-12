@@ -4,6 +4,8 @@
 
 A browser tool for exploring strange attractors in 3 dimensions, and turning them into pen plotter drawings. 
 
+**Try it: https://samy-o.github.io/attractor-plotter-gazer/**
+
 - **Gaze mode:** a rotating 3D visualization of the attractor, that you can view as a straight line, as a constellation of stars, or as a cloud of particles that settles onto the shape over time.
 
 - **Plot mode:** draws the attractor as one continuous line on an A4 page and exports it as an SVG in millimetres. It can add a single-stroke text label and estimates the plotting time.
@@ -69,3 +71,7 @@ On Linux, Chromium may also need system libraries: `npx playwright install-deps 
 - `npm run test:e2e` runs the browser tests in `tests/e2e/` with [Playwright](https://playwright.dev) in headless Chromium. A local server starts and stops on its own, on port 8123.
 - `npm test` runs all three.
 - `npx playwright test -g "fun zone"` runs only the browser tests whose name matches.
+
+## Deployment
+
+The site is published to GitHub Pages by `.github/workflows/pages.yml` each time a pull request is merged into `main` (direct pushes to `main` are blocked). It runs the syntax check and unit tests, then publishes `index.html`, `css/` and `js/` as they are. Open pull requests get no preview: run the browser tests locally before merging. A manual redeploy is available from the Actions tab.
