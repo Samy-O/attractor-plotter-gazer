@@ -125,6 +125,7 @@ input.num{width:110px;padding:3.3px 6.6px;font:500 13.2px var(--mono);text-align
 .pad:focus-visible .knob{stroke-width:3}
 .pad text{fill:var(--ink);font:500 11px var(--mono)}
 .pad .fun{fill:var(--ink);opacity:.16}
+.pad .medFun .med{stroke:color-mix(in srgb,var(--ink) 5%,var(--bg))}   /* guide lines inside the fun zone: the unshaded colour */
 .padWrap{position:relative}
 .funKey{position:absolute;top:0;right:0;display:flex;align-items:center;gap:6.6px;margin:0;font-size:13.2px;color:var(--muted)}
 .funKey .tip{left:auto;right:0;width:260px}

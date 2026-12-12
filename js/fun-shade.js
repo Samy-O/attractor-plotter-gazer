@@ -53,6 +53,13 @@ export function shadeFun(o){
     im.setAttribute('href',cv.toDataURL());im.setAttribute('preserveAspectRatio','none');for(const a in box)im.setAttribute(a,box[a]);
     rect.setAttribute('class','fun');rect.setAttribute('mask','url(#'+id+')');for(const a in box)rect.setAttribute(a,box[a]);
     mask.append(im);defs.append(mask);after.after(defs,rect);
+    // the dashed guide lines (.med) are about as dark as the shading, so inside the zone a copy of them, masked to the
+    // zone, is drawn over them in the colour of the unshaded area
+    const meds=[...svg.querySelectorAll('.med')];
+    if(meds.length){
+      const g=document.createElementNS(NS,'g');g.setAttribute('class','medFun');g.setAttribute('mask','url(#'+id+')');
+      meds.forEach(m=>g.append(m.cloneNode()));meds[meds.length-1].after(g);
+    }
   };
   if(s.fun){paint((x,y)=>s.fun(valuesAt(x,y)));return;}
   const G=6,nx=Math.ceil(bw/G)+2,ny=Math.ceil(bh/G)+2,thr=s.funLyap??s.funDim;
