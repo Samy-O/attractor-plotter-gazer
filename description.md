@@ -24,6 +24,10 @@ This app starts from one point, steps the equations forward in many small time s
 
 More on [Wikipedia](https://en.wikipedia.org/wiki/Attractor#Strange_attractor).
 
+## Reading the equations
+
+The **Equations** box under the system menu shows one line per axis. **x**, **y** and **z** are the point's position in space. **dx/dt** reads "the change in x over a tiny step of time": the **d** stands for a tiny difference, and **t** is time. So `dx/dt = σ(y − x)` says how fast x is changing right now, and in which direction. The letters that are not x, y or z (σ, ρ, a, b and so on) are the **parameters**: fixed numbers set with the sliders or the shape, which stay the same while the point moves. Each line uses the current x, y and z, so every axis pulls on the others, and that feedback is what folds the path into its shape.
+
 # Parameter shapes
 
 Systems with 2 or more parameters can be set with sliders, or with a shape under the **Square** or polygon tab.
