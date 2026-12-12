@@ -443,7 +443,7 @@ $('uiToggle').addEventListener('click',()=>{
 });
 (function(){
   const cv=$('gz'),ptr=new Map();let pinch=0;
-  if(/Mac|iPhone|iPad/.test(navigator.userAgentData?.platform||navigator.platform||''))$('rollKey').textContent='⌘';   // the hint names the Mac key
+  if(/Mac|iPhone|iPad/.test(navigator.userAgentData?.platform||navigator.platform||''))$('rollKey').textContent='⌘';   // the controls list in About names the Mac key
   const dist=()=>{const p=[...ptr.values()];return Math.hypot(p[0][0]-p[1][0],p[0][1]-p[1][1])||1;};
   const setZoom=z=>{state.gazeZoom=Math.max(.2,Math.min(8,z));ctl.zoom.set(state.gazeZoom);if(!animating())draw();};
   const nudge=(ds,dt)=>{state.spin=wrap180(state.spin+ds);state.tilt=Math.max(-180,Math.min(0,state.tilt+dt));ctl.spin.set(Math.round(state.spin));ctl.tilt.set(Math.round(state.tilt));};

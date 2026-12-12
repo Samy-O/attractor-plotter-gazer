@@ -28,13 +28,11 @@ test('Gaze: drag, wheel zoom, keyboard and hiding the controls', async ({page}) 
   await page.mouse.down(); await page.mouse.move(b.x + b.width * .7, b.y + b.height * .4, {steps: 5}); await page.mouse.up();
   await page.mouse.wheel(0, -300);
   await cv.focus(); await page.keyboard.press('ArrowLeft'); await page.keyboard.press('+');
-  await expect(page.locator('#gazeHint')).toBeVisible();
   await page.locator('#uiToggle').click();
   await expect(page.locator('.app')).toHaveClass(/ui-off/);
   await expect(page.locator('.panel')).toBeHidden();
-  await expect(page.locator('#gazeHint')).toBeHidden();        // the hint line hides with the controls
   await page.locator('#uiToggle').click();
-  await expect(page.locator('#gazeHint')).toBeVisible();
+  await expect(page.locator('.panel')).toBeVisible();
 });
 
 test('Gaze: Ctrl+drag rolls the view like a dial, plain drag does not, [ and ] roll from the keyboard', async ({page}) => {
@@ -70,7 +68,6 @@ test('Gaze: Ctrl+drag rolls the view like a dial, plain drag does not, [ and ] r
   expect(await val('roll')).toBe(v2.roll + 5);
   await page.keyboard.press(']');
   expect(await val('roll')).toBe(v2.roll);
-  await expect(page.locator('#gazeHint')).toContainText('Ctrl+drag to roll');
   // a Mac turns Ctrl+click into a right-click: the canvas cancels that menu
   expect(await page.locator('#gz').evaluate(e => !e.dispatchEvent(new MouseEvent('contextmenu', {ctrlKey: true, cancelable: true, bubbles: true})))).toBe(true);
 });
@@ -96,7 +93,6 @@ test('Gaze: double-click and the 0 key reset the view angles and the zoom', asyn
   await mess();
   await cv.focus(); await page.keyboard.press('0');
   await expect.poll(view).toEqual(start);
-  await expect(page.locator('#gazeHint')).toContainText('double-click to reset the view');
 });
 
 test('Gaze: rotation speed runs from -60 to 60, default 14; negative turns the other way and 0 stops', async ({page}) => {
@@ -156,6 +152,25 @@ test('About: the i button opens a see-through overlay that closes with its butto
   await reopen();
   await page.locator('.aboutText').click();                        // a click on the text keeps it open
   await expect(dlg).toBeVisible();
+});
+
+test('About lists the Gaze controls, mouse and keyboard; no hint line under the view any more', async ({page}) => {
+  await expect(page.locator('.gazeView')).not.toContainText('Drag to rotate');
+  await page.getByRole('button', {name: 'About', exact: true}).click();
+  const dlg = page.getByRole('dialog', {name: 'About'});
+  await expect(dlg.getByRole('heading', {name: 'Controls'})).toBeVisible();
+  const rows = await dlg.locator('.aboutKeys').evaluateAll(ls => ls.flatMap(l =>
+    [...l.querySelectorAll('dt')].map(dt => dt.textContent.replace(/\s+/g, ' ').trim() + ' = ' + dt.nextElementSibling.textContent.trim())));
+  expect(rows).toEqual([
+    'Drag = Rotate (spin and tilt)',
+    'Ctrl + drag = Roll',                                         // ⌘ on a Mac
+    'Scroll, or pinch = Zoom',
+    'Double-click = Reset the view and the zoom',
+    '← → ↑ ↓ = Rotate (with Shift: bigger steps)',
+    '[ ] = Roll',
+    '+ − = Zoom',
+    '0 = Reset the view and the zoom',
+  ]);
 });
 
 for (const font of ['plain', 'block', 'hand']) {

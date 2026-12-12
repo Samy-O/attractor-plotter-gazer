@@ -119,7 +119,6 @@
   <section class="stage" aria-label="Preview">
     <div class="gazeView" id="gazeView">
       <canvas id="gz" tabindex="0" role="img" aria-label="Rotating 3D view of the attractor. Drag or use the arrow keys to rotate, Ctrl or Command and drag, or the bracket keys, to roll, scroll or use plus and minus to zoom, double-click or press 0 to reset the view."></canvas>
-      <div class="gazeHint" id="gazeHint">Drag to rotate · <span id="rollKey">Ctrl</span>+drag to roll · scroll to zoom · double-click to reset the view</div>
       <button class="uiToggle" id="uiToggle" type="button" aria-pressed="false" aria-label="Hide controls" title="Hide controls">
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M4 20L20 4"/></svg>
       </button>
@@ -147,6 +146,23 @@
     <h2 id="aboutTitle">About</h2>
     <div class="aboutText">
       <p>Text to come.</p>
+
+      <h3 id="controlsTitle">Controls</h3>
+      <p>In Gaze mode, on the 3D view:</p>
+      <dl class="aboutKeys" aria-labelledby="controlsTitle">
+        <dt>Drag</dt><dd>Rotate (spin and tilt)</dd>
+        <dt><kbd id="rollKey">Ctrl</kbd> + drag</dt><dd>Roll</dd>
+        <dt>Scroll, or pinch</dt><dd>Zoom</dd>
+        <dt>Double-click</dt><dd>Reset the view and the zoom</dd>
+      </dl>
+      <p>With the view focused (click it, or Tab to it):</p>
+      <dl class="aboutKeys">
+        <dt><kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd></dt><dd>Rotate (with <kbd>Shift</kbd>: bigger steps)</dd>
+        <dt><kbd>[</kbd> <kbd>]</kbd></dt><dd>Roll</dd>
+        <dt><kbd>+</kbd> <kbd>−</kbd></dt><dd>Zoom</dd>
+        <dt><kbd>0</kbd></dt><dd>Reset the view and the zoom</dd>
+      </dl>
+      <p>The eye button at the bottom right hides the controls, to leave only the attractor.</p>
     </div>
   </article>
 </dialog>
