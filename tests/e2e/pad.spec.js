@@ -129,6 +129,22 @@ test('Lorenz shows the fun zone and its legend at the top right of the triangle'
   await expect(key.locator('.tip')).toBeVisible();
 });
 
+test('inside the fun zone the dashed lines are redrawn in the unshaded colour, so they stay visible', async ({ page }) => {
+  for (const [k, lines] of [['lorenz', 3], ['aizawa', 6]]) {          // exact zone (drawn at once) and computed zone
+    await selectSystem(page, k);
+    await openPad(page);
+    await expect(page.locator('.pad .fun'), k).toHaveCount(1, { timeout: 50000 });
+    const copies = page.locator('.pad .medFun .med');
+    await expect(copies, k).toHaveCount(lines);
+    const [funMask, copyMask] = await Promise.all([page.locator('.pad .fun').getAttribute('mask'), page.locator('.pad .medFun').getAttribute('mask')]);
+    expect(copyMask).toBe(funMask);                                    // only inside the zone
+    const [orig, copy] = await Promise.all([
+      page.locator('.pad > .med').first().evaluate(e => getComputedStyle(e).stroke),
+      copies.first().evaluate(e => getComputedStyle(e).stroke)]);
+    expect(copy, k).not.toBe(orig);
+  }
+});
+
 test('the fun zone shading agrees with the Lorenz chaos condition', async ({ page }) => {
   await openPad(page);
   // read the mask pixel under a few points of the triangle and compare with the condition evaluated on the
