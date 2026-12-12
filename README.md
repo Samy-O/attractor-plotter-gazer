@@ -37,6 +37,7 @@ npm run serve        # or: python3 scripts/serve.py 8000
 | File | Description |
 |---|---|
 | `index.html` | the page markup |
+| `description.md` | the text of the About overlay, in Markdown (the Controls list below it is in `index.html`) |
 | `css/app.css` | all styles |
 | `js/main.js` | app wiring: controls, Plot and Gaze rendering, animation, theme, export |
 | `js/systems.js` | the attractors: equations, defaults, slider ranges, help texts, fun-zone tests |
@@ -47,6 +48,7 @@ npm run serve        # or: python3 scripts/serve.py 8000
 | `js/fun-zone.js`, `js/fun-worker.js` | fun-zone scans in a Web Worker, with a main-thread fallback |
 | `js/geometry.js`, `js/font.js`, `js/svg.js`, `js/color.js`, `js/label.js` | view rotation and simplification, single-stroke fonts, SVG export, colours, the plotted label |
 | `js/state.js`, `js/controls.js` | shared settings, reusable form controls |
+| `js/about.js`, `js/markdown.js` | the About overlay; a small Markdown converter for `description.md` (raw HTML is shown as text) |
 
 The files marked pure in their header have no DOM code and are unit-tested in Node.
 
@@ -78,4 +80,4 @@ On Linux, Chromium may also need system libraries: `npx playwright install-deps 
 
 ## Deployment
 
-The site is published to GitHub Pages by `.github/workflows/pages.yml` each time a pull request is merged into `main` (direct pushes to `main` are blocked). It runs the syntax check and unit tests, then publishes `index.html`, `css/` and `js/` as they are. Open pull requests get no preview: run the browser tests locally before merging. A manual redeploy is available from the Actions tab.
+The site is published to GitHub Pages by `.github/workflows/pages.yml` each time a pull request is merged into `main` (direct pushes to `main` are blocked). It runs the syntax check and unit tests, then publishes `index.html`, `description.md`, `css/` and `js/` as they are. Open pull requests get no preview: run the browser tests locally before merging. A manual redeploy is available from the Actions tab.

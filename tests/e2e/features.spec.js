@@ -154,6 +154,34 @@ test('About: the i button opens a see-through overlay that closes with its butto
   await expect(dlg).toBeVisible();
 });
 
+test('About shows description.md as formatted text above the Controls list', async ({page}) => {
+  await page.route('**/description.md', r => r.fulfill({contentType: 'text/markdown',
+    body: '<!-- a note -->\n# Hello\n\nSome **bold** text and a [link](https://example.com).\n\n- one\n- two\n\n<script>window.bad = 1</script>'}));
+  await page.reload();
+  await page.getByRole('button', {name: 'About', exact: true}).click();
+  const desc = page.locator('#aboutDesc');
+  await expect(desc.locator('h3')).toHaveText('Hello');
+  await expect(desc.locator('strong')).toHaveText('bold');
+  await expect(desc.getByRole('link', {name: 'link'})).toHaveAttribute('target', '_blank');
+  await expect(desc.locator('li')).toHaveText(['one', 'two']);
+  await expect(desc).toContainText('<script>window.bad = 1</script>');   // shown as text, never run
+  expect(await page.evaluate(() => window.bad)).toBeUndefined();
+  await expect(desc).not.toContainText('a note');
+  const d = await desc.boundingBox(), c = await page.locator('#controlsTitle').boundingBox();
+  expect(d.y + d.height).toBeLessThanOrEqual(c.y);
+});
+
+test('About: the real description.md loads; without it the Controls list still shows', async ({page}) => {
+  await expect(page.locator('#aboutDesc p').first()).not.toBeEmpty();
+  await expect(page.locator('#aboutDesc')).not.toHaveAttribute('aria-busy');
+  await page.route('**/description.md', r => r.fulfill({status: 404, body: ''}));
+  await page.reload();
+  await page.getByRole('button', {name: 'About', exact: true}).click();
+  await expect(page.locator('#aboutDesc')).not.toHaveAttribute('aria-busy');
+  await expect(page.locator('#aboutDesc')).toBeEmpty();
+  await expect(page.getByRole('heading', {name: 'Controls'})).toBeVisible();
+});
+
 test('About lists the Gaze controls, mouse and keyboard; no hint line under the view any more', async ({page}) => {
   await expect(page.locator('.gazeView')).not.toContainText('Drag to rotate');
   await page.getByRole('button', {name: 'About', exact: true}).click();

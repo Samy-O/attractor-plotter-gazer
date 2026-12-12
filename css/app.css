@@ -32,6 +32,16 @@ body{background:var(--bg);color:var(--ink);font:15.4px/1.45 var(--sans);display:
 .aboutText p,.aboutText ul,.aboutText ol{margin:0 0 13.2px}
 .aboutText ul,.aboutText ol{padding-left:22px}
 .aboutText a{color:var(--ink);text-underline-offset:3px}
+/* description.md, rendered by js/markdown.js (# is an h3, ## an h4, and so on) */
+.aboutDesc>:first-child{margin-top:0}
+.aboutText h4,.aboutText h5,.aboutText h6{margin:22px 0 6.6px;font-size:1em;font-weight:600}
+.aboutText li+li{margin-top:4.4px}
+.aboutText blockquote{margin:0 0 13.2px;padding-left:15.4px;border-left:2px solid var(--line);color:var(--muted)}
+.aboutText code{font:inherit;font-size:.92em;padding:0 4px;border:1px solid var(--line);border-radius:4.4px}
+.aboutText pre{margin:0 0 13.2px;padding:11px 13.2px;border:1px solid var(--line);border-radius:6.6px;overflow:auto}
+.aboutText pre code{padding:0;border:0}
+.aboutText img{max-width:100%;height:auto;border-radius:6.6px}
+.aboutText hr{margin:22px 0;border:0;border-top:1px solid var(--line)}
 .aboutKeys{display:grid;grid-template-columns:minmax(160px,max-content) 1fr;gap:6.6px 22px;margin:0 0 17.6px}
 .aboutKeys dt{color:var(--ink);white-space:nowrap}
 .aboutKeys dd{margin:0;color:var(--muted)}
