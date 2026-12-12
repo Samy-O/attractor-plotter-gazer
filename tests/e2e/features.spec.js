@@ -75,6 +75,30 @@ test('Gaze: Ctrl+drag rolls the view like a dial, plain drag does not, [ and ] r
   expect(await page.locator('#gz').evaluate(e => !e.dispatchEvent(new MouseEvent('contextmenu', {ctrlKey: true, cancelable: true, bubbles: true})))).toBe(true);
 });
 
+test('Gaze: double-click and the 0 key reset the view angles and the zoom', async ({page}) => {
+  await page.locator('#autoRot').uncheck();
+  const cv = page.locator('#gz'), b = await cv.boundingBox();
+  const view = () => page.evaluate(() => ['spin', 'tilt', 'roll', 'zoom'].map(id => +(+document.getElementById(id).value).toFixed(3)));
+  // Lorenz's starting view: spin 0, tilt -90, roll 0, and the zoom slider as loaded (zoom 1; auto-rotate has already
+  // moved the spin by the time the test starts, so that is set explicitly)
+  const start = [0, -90, 0, (await view())[3]];
+  const mess = async () => {
+    await page.mouse.move(b.x + b.width * .6, b.y + b.height * .5);
+    await page.mouse.down(); await page.mouse.move(b.x + b.width * .7, b.y + b.height * .4, {steps: 5}); await page.mouse.up();
+    await page.mouse.wheel(0, -300);
+    await cv.focus(); await page.keyboard.press('[');
+    await page.waitForTimeout(500);                                // let any fling settle
+    expect(await view()).not.toEqual(start);
+  };
+  await mess();
+  await cv.dblclick({position: {x: b.width * .3, y: 20}});         // away from the drag path
+  await expect.poll(view).toEqual(start);
+  await mess();
+  await cv.focus(); await page.keyboard.press('0');
+  await expect.poll(view).toEqual(start);
+  await expect(page.locator('#gazeHint')).toContainText('double-click to reset the view');
+});
+
 test('Gaze: rotation speed runs from -60 to 60, default 14; negative turns the other way and 0 stops', async ({page}) => {
   const speed = page.locator('#rotSpeed');
   await expect(speed).toHaveAttribute('min', '-60');

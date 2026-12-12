@@ -491,7 +491,13 @@ $('uiToggle').addEventListener('click',()=>{
   };
   cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
   cv.addEventListener('wheel',e=>{e.preventDefault();setZoom(state.gazeZoom*Math.exp(-e.deltaY*.0015));},{passive:false});
-  cv.addEventListener('dblclick',()=>setZoom(1));
+  // double-click (or the 0 key): back to the system's starting view and zoom, stopping any fling
+  const resetView=()=>{
+    const v=SYSTEMS[state.system].view;velS=velT=velR=0;
+    Object.assign(state,{spin:v.spin,tilt:v.tilt,roll:v.roll});ctl.spin.set(v.spin);ctl.tilt.set(v.tilt);ctl.roll.set(v.roll);
+    setZoom(1);
+  };
+  cv.addEventListener('dblclick',resetView);
   cv.addEventListener('keydown',e=>{
     const st=e.shiftKey?15:5;let ok=true;
     if(e.key==='ArrowLeft')nudge(-st,0);else if(e.key==='ArrowRight')nudge(st,0);
@@ -499,7 +505,7 @@ $('uiToggle').addEventListener('click',()=>{
     else if(e.key==='[')nudgeRoll(st);else if(e.key===']')nudgeRoll(-st);   // roll: [ counterclockwise, ] clockwise
     else if(e.key==='+'||e.key==='=')setZoom(state.gazeZoom*1.15);
     else if(e.key==='-'||e.key==='_')setZoom(state.gazeZoom/1.15);
-    else if(e.key==='0')setZoom(1);
+    else if(e.key==='0')resetView();
     else ok=false;
     if(!ok)return;e.preventDefault();if(!animating())draw();
   });
