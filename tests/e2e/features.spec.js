@@ -37,6 +37,28 @@ test('Gaze: drag, wheel zoom, keyboard and hiding the controls', async ({page}) 
   await expect(page.locator('#gazeHint')).toBeVisible();
 });
 
+test('Gaze: rotation speed runs from -60 to 60, default 14; negative turns the other way and 0 stops', async ({page}) => {
+  const speed = page.locator('#rotSpeed');
+  await expect(speed).toHaveAttribute('min', '-60');
+  await expect(speed).toHaveAttribute('max', '60');
+  await expect(page.locator('.row:has(#rotSpeed) output')).toHaveText('14°/s');
+  const setSpeed = v => speed.evaluate((e, v) => { e.value = String(v); e.dispatchEvent(new Event('input', {bubbles: true})); }, v);
+  const spin = () => page.locator('#spin').evaluate(e => +e.value);
+  // change in spin over ~0.6 s, kept away from the ±180 wrap
+  const turn = async () => {
+    await page.locator('#spin').evaluate(e => { e.value = '0'; e.dispatchEvent(new Event('input', {bubbles: true})); });
+    const a = await spin(); await page.waitForTimeout(600); return (await spin()) - a;
+  };
+  await setSpeed(30);
+  expect(await turn()).toBeGreaterThan(5);
+  await setSpeed(-30);
+  expect(await turn()).toBeLessThan(-5);
+  await setSpeed(0);
+  expect(await turn()).toBe(0);
+  await setSpeed(20);                                                   // moving off 0 starts it again
+  expect(await turn()).toBeGreaterThan(3);
+});
+
 test('the GitHub link sits at the right of the title row and opens the repo in a new tab', async ({page}) => {
   const link = page.getByRole('link', {name: /Source code on GitHub/});
   await expect(link).toHaveAttribute('href', 'https://github.com/Samy-O/attractor-plotter-gazer');
