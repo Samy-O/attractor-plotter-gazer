@@ -168,6 +168,16 @@ test('System: the equations sit in a collapsed box under the menu, and follow th
   await expect(code).toBeHidden();
 });
 
+test('About ends with a credits line: maker, Claude, licence and source links', async ({page}) => {
+  await page.getByRole('button', {name: 'About', exact: true}).click();
+  const foot = page.locator('.aboutFoot');
+  await expect(foot).toContainText('Made by Samy-O with Claude');
+  await expect(foot.getByRole('link', {name: 'MIT license'})).toHaveAttribute('href', /\/blob\/main\/LICENSE$/);
+  await expect(foot.getByRole('link', {name: 'Source on GitHub'})).toHaveAttribute('target', '_blank');
+  const f = await foot.boundingBox(), k = await page.locator('.aboutKeys').last().boundingBox();
+  expect(f.y).toBeGreaterThan(k.y + k.height);                     // last, under the Controls list
+});
+
 test('the polygon and square explain themselves in About, not under the shape', async ({page}) => {
   await page.locator('#ptab_pad').click();
   await expect(page.locator('#paramPad')).not.toContainText('Each corner');
