@@ -50,3 +50,23 @@ export function lyapunov(sys,P,skip=sys.lyapSkip||3000,steps=sys.lyapSteps||1000
   }
   return sum/(steps*dt);
 }
+/* Box-counting dimension of the path as the app draws it (the system's own skip and steps): the boxes it passes
+   through at 1/16 and at 1/64 of its largest extent. About 1 for a loop, about 2 for a surface or a chaotic sheet, near
+   0 for a point; -1 means the path diverged. The fun-zone measure for systems where the Lyapunov exponent misses what
+   makes a drawing rich, e.g. Aizawa, whose classic shape is a long slow approach onto a loop (exponent ~0). */
+export function boxDimension(sys,P){
+  const T=integrate(sys,P,0,sys.steps,sys.dt,sys.skip);
+  if(T.diverged>=0)return -1;
+  const a=T.pts,n=T.n,lo=[Infinity,Infinity,Infinity],hi=[-Infinity,-Infinity,-Infinity];
+  for(let i=0;i<n;i++)for(let k=0;k<3;k++){const v=a[i*3+k];if(v<lo[k])lo[k]=v;if(v>hi[k])hi[k]=v;}
+  const span=Math.max(hi[0]-lo[0],hi[1]-lo[1],hi[2]-lo[2]);
+  if(!(span>1e-9))return 0;
+  const count=C=>{
+    const seen=new Uint8Array(C*C*C),q=(i,k)=>Math.min(C-1,Math.floor((a[i*3+k]-lo[k])/span*C));let m=0;
+    for(let i=0;i<n;i++){const c=(q(i,0)*C+q(i,1))*C+q(i,2);if(!seen[c]){seen[c]=1;m++;}}
+    return m;
+  };
+  return Math.log2(count(64)/count(16))/2;
+}
+// The value a system's fun zone is thresholded on: box-counting dimension if it sets funDim, else the Lyapunov exponent.
+export function funMeasure(sys,P){return sys.funDim?boxDimension(sys,P):lyapunov(sys,P);}

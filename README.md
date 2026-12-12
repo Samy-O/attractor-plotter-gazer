@@ -50,6 +50,10 @@ npm run serve        # or: python3 -m http.server 8000
 
 The files marked pure in their header have no DOM code and are unit-tested in Node.
 
+## Fun zones
+
+Fun zone is the area of the parameters polygon where the attractor is most likely to adopt its characteristic chaotic form. It is computed numerically then smoothed out, and should be used as a hint to where to look for interesting shapes. Mistakes and happy accidents can still happen inside and outside the Fun zone.
+
 ## Adding attractors
 
 To add an attractor, add an entry to `SYSTEMS` in `js/systems.js`. With 2 parameters it gets a square automatically, with 3 or more a polygon. For a fun zone, give it either `fun(P)` (an exact test) or `funLyap` (a threshold on the largest Lyapunov exponent), plus a `funTip`; `lyapSkip` and `lyapSteps` lengthen the exponent runs for systems with slow transients.

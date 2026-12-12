@@ -184,25 +184,54 @@ const NUMERIC_ZONES = {
     [[.86, .10, 0, 0, .04], false],          // λ ≈ -0.3
     [[.38, .15, .08, .10, .29], false],
   ],
+  // box-counting dimension D of the drawn path (about 1 for a loop, 2 for a surface)
+  aizawa: [
+    [[.07, .67, .23, .02, .01, 0], true],    // D ≈ 1.6
+    [[.02, .17, .62, .15, .02, .02], true],  // D ≈ 2.0
+    [[.81, .14, 0, 0, 0, .05], false],       // D ≈ 1.0: a loop
+    [[0, 0, 0, .12, .82, .06], false],
+  ],
+  simone: [
+    [[.69, .03, .28], true],                 // D ≈ 1.75
+    [[.62, .36, .02], false],                // D ≈ 1.0
+    [[.03, .02, .95], false],
+  ],
+  rabfab: [                                  // square: SVG coordinates, α across and γ up
+    [{ xy: [156, 84] }, true],               // D ≈ 1.7
+    [{ xy: [66, 138] }, true],               // D ≈ 1.9
+    [{ xy: [24, 24] }, false],               // the path blows up
+    [{ xy: [114, 36] }, false],
+  ],
 };
 for (const [key, expected] of Object.entries(NUMERIC_ZONES)) {
   test(`${key} shades its numerically computed fun zone`, async ({ page }) => {
+    test.setTimeout(60000);                  // the slowest scans (Aizawa, Simone) take several seconds
     await selectSystem(page, key);
     await openPad(page);
-    await expect(page.locator('.funKey span').first()).toHaveText('Fun zone', { timeout: 30000 });
+    await expect(page.locator('.funKey span').first()).toHaveText('Fun zone', { timeout: 50000 });
     await expect(page.locator('.pad .fun')).toHaveCount(1);
     for (const [w, fun] of expected) {
-      const [x, y] = await padPoint(page, w);
-      expect(await shadedAt(page, x, y), `weights ${w.map(v => v.toFixed(2))}`).toBe(fun);
+      const [x, y] = w.xy || await padPoint(page, w);
+      expect(await shadedAt(page, x, y), JSON.stringify(w)).toBe(fun);
     }
   });
 }
 
-test('systems with a scattered or unreliable chaotic region have no shading or legend', async ({ page }) => {
-  for (const k of ['aizawa', 'simone', 'rabfab']) {
+test('every system with a polygon or square has a fun zone legend', async ({ page }) => {
+  for (const k of ['lorenz', 'rossler', 'aizawa', 'chen', 'dadras', 'rabfab', 'chenlee', 'simone']) {
     await selectSystem(page, k);
     await openPad(page);
-    await expect(page.locator('.pad .fun'), k).toHaveCount(0);
-    await expect(page.locator('.funKey'), k).toHaveCount(0);
+    await expect(page.locator('.funKey'), k).toHaveCount(1);
   }
+});
+
+test('the scan runs in a pool of workers', async ({ page }) => {
+  const urls = [];
+  page.on('worker', w => urls.push(w.url()));
+  await selectSystem(page, 'rossler');
+  await openPad(page);
+  await expect(page.locator('.funKey span').first()).toHaveText('Fun zone', { timeout: 30000 });
+  const cores = await page.evaluate(() => navigator.hardwareConcurrency || 2);
+  expect(urls.length).toBe(Math.max(1, Math.min(4, cores - 1)));
+  urls.forEach(u => expect(u).toMatch(/\/js\/fun-worker\.js$/));
 });

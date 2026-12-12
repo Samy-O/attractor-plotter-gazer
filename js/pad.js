@@ -1,7 +1,7 @@
 import {state} from './state.js';
-import {el,wireInfo} from './controls.js';
-import {POLY_NAMES,lamOf,valOf,spokeOf,smoothZone,regularPolygon} from './polygon.js';
-import {lyapunovMany} from './fun-zone.js';
+import {el} from './controls.js';
+import {POLY_NAMES,lamOf,valOf,spokeOf,regularPolygon} from './polygon.js';
+import {hasFun,funLegend,shadeFun} from './fun-shade.js';
 
 /* ---------- Parameter polygon: an alternative to the sliders for systems with 3 or more parameters ----------
    A regular polygon with one corner per parameter. The point's weight for each corner is its generalized barycentric
@@ -11,10 +11,9 @@ import {lyapunovMany} from './fun-zone.js';
    Triangle (3 parameters): the weight is the point's position along the median from that corner, so the medians are
    drawn as the sliders. Larger polygons: a spoke from the centre to each corner carries a dot at the value's position
    (centre = minimum, halfway = default, corner = maximum), and the dots are joined into a faint radar outline. */
-const funCache={};   // per system and polygon: promise of the Lyapunov grid used to shade its fun zone
 export function makePad(box,s,onSet){
   const N=s.params.length,NS='http://www.w3.org/2000/svg',tri=N===3;
-  const {R,cx,cy,V,edgeA,inside,weights,clampIn}=regularPolygon(N);   // corner i is parameter i, first at the top
+  const {R,cx,cy,V,inside,weights,clampIn}=regularPolygon(N);   // corner i is parameter i, first at the top
   const name=(POLY_NAMES[N]||'Polygon').toLowerCase();
   const dec=s.params.map(p=>(String(p.step).split('.')[1]||'').length);
   const txtOf=(p,i,v)=>p.label.split(' ')[0]+' '+v.toFixed(dec[i]);
@@ -45,65 +44,16 @@ export function makePad(box,s,onSet){
   hint.textContent=tri?'Each corner is one parameter and its median is that parameter\'s slider. The centre gives the default values. Moving toward a corner raises that parameter and lowers the other two.'
                       :'Each corner is one parameter. The centre gives the default values. Moving toward a corner raises that parameter and lowers the others. The dot on each spoke shows its value: centre is the minimum, halfway the default, the corner the maximum.';
   note.hidden=true;note.textContent='The current values are not on the '+name+', so the point shows the nearest match. Drag it to take over.';
-  let key=null,keyLabel=null;
-  if(s.fun||s.funLyap){   // legend for the fun zone shading (the shading itself is drawn below, once weights() exists)
-    key=el('div','funKey');
-    const lw=el('div','lw'),sw=el('i'),t=el('span');sw.setAttribute('aria-hidden','true');
-    t.textContent=s.fun?'Fun zone':'Fun zone (computing…)';keyLabel=t;lw.append(sw,t);
-    if(s.funTip){
-      const b=el('button','info'),tp=el('span','tip');
-      b.type='button';b.textContent='?';b.setAttribute('aria-label','About the fun zone');b.setAttribute('aria-expanded','false');
-      tp.id='tip_fun';tp.setAttribute('role','tooltip');tp.textContent=s.funTip;b.setAttribute('aria-describedby',tp.id);
-      wireInfo(b);lw.append(b,tp);
-    }
-    key.append(lw);
-  }
-  const wrap=el('div','padWrap');wrap.append(svg);if(key)wrap.append(key);   // the legend sits over the top right of the polygon's box
+  const legend=hasFun(s)?funLegend(s):null;
+  const wrap=el('div','padWrap');wrap.append(svg);if(legend)wrap.append(legend.key);   // the legend sits over the top right of the polygon's box
   box.append(wrap,hint,note);
   let pos=[cx,cy],drag=false;
-  /* Fun zone: a raster mask over a tinted rectangle, just above the polygon's fill and under the guides and the point.
-     s.fun (an exact test, Lorenz) is checked at every pixel. s.funLyap (a threshold on the largest Lyapunov exponent) is
-     too slow for that: the exponent is computed on a coarse grid in a Web Worker (see fun-zone.js), cached per system,
-     smoothed into one solid region and interpolated between grid points. */
-  if(s.fun||s.funLyap){
-    const xs=V.map(v=>v[0]),ys=V.map(v=>v[1]),x0=Math.min(...xs),y0=Math.min(...ys),bw=Math.max(...xs)-x0,bh=Math.max(...ys)-y0,k=2;
-    const valuesAt=(x,y)=>{const l=weights(...clampIn(x,y)),P={};s.params.forEach((p,i)=>{P[p.k]=valOf(p,l[i],N);});return P;};
-    const paint=test=>{
-      const cv=document.createElement('canvas');cv.width=Math.ceil(bw*k);cv.height=Math.ceil(bh*k);
-      const c=cv.getContext('2d'),img=c.createImageData(cv.width,cv.height);
-      for(let py=0;py<cv.height;py++)for(let px=0;px<cv.width;px++){
-        const x=x0+(px+.5)/k,y=y0+(py+.5)/k;
-        if(!inside(x,y))continue;
-        if(test(x,y)){const o=(py*cv.width+px)*4;img.data[o]=img.data[o+1]=img.data[o+2]=img.data[o+3]=255;}
-      }
-      c.putImageData(img,0,0);
-      const id='funMask_'+Math.random().toString(36).slice(2),box4={x:x0,y:y0,width:bw,height:bh};
-      const defs=mk('defs'),mask=document.createElementNS(NS,'mask'),im=document.createElementNS(NS,'image');
-      mask.id=id;mask.setAttribute('maskUnits','userSpaceOnUse');for(const a in box4)mask.setAttribute(a,box4[a]);
-      im.setAttribute('href',cv.toDataURL());im.setAttribute('preserveAspectRatio','none');for(const a in box4)im.setAttribute(a,box4[a]);
-      mask.append(im);defs.append(mask);
-      shape.after(defs,mk('rect','fun',Object.assign({mask:'url(#'+id+')'},box4)));
-    };
-    if(s.fun)paint((x,y)=>s.fun(valuesAt(x,y)));
-    else{
-      const G=6,nx=Math.ceil(bw/G)+2,ny=Math.ceil(bh/G)+2,ck=s.key+'|'+N;
-      if(!funCache[ck]){   // grid of exponents, row by row; nodes far outside the polygon are skipped (null, then NaN)
-        const pts=[];
-        for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){
-          const x=x0+i*G,y=y0+j*G,q=clampIn(x,y);
-          pts.push(Math.hypot(q[0]-x,q[1]-y)<1.5*G?valuesAt(x,y):null);
-        }
-        funCache[ck]=lyapunovMany(s.key,pts);
-      }
-      funCache[ck].then(grid=>{
-        const z=smoothZone(grid,nx,ny,s.funLyap);
-        paint((x,y)=>{   // bilinear interpolation of the smoothed zone, cut at its 0.5 contour
-          const gx=(x-x0)/G,gy=(y-y0)/G,i=Math.min(nx-2,Math.floor(gx)),j=Math.min(ny-2,Math.floor(gy)),fx=gx-i,fy=gy-j;
-          return z[j*nx+i]*(1-fx)*(1-fy)+z[j*nx+i+1]*fx*(1-fy)+z[(j+1)*nx+i]*(1-fx)*fy+z[(j+1)*nx+i+1]*fx*fy>.5;
-        });
-        if(keyLabel)keyLabel.textContent='Fun zone';
-      });
-    }
+  // fun zone: just above the polygon's fill, under the guides and the point (see fun-shade.js)
+  if(legend){
+    const xs=V.map(v=>v[0]),ys=V.map(v=>v[1]),x0=Math.min(...xs),y0=Math.min(...ys);
+    shadeFun({s,svg,after:shape,x0,y0,bw:Math.max(...xs)-x0,bh:Math.max(...ys)-y0,inside,cacheKey:s.key+'|'+N,onReady:legend.ready,
+      valuesAt:(x,y)=>{const l=weights(...clampIn(x,y)),P={};s.params.forEach((p,i)=>{P[p.k]=valOf(p,l[i],N);});return P;},
+      near:(x,y,G)=>{const q=clampIn(x,y);return Math.hypot(q[0]-x,q[1]-y)<1.5*G;}});
   }
   function render(){
     knob.setAttribute('cx',pos[0]);knob.setAttribute('cy',pos[1]);

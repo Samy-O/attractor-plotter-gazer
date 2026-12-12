@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {SYSTEMS} from '../../js/systems.js';
-import {integrate, lyapunov, mulberry32} from '../../js/integrate.js';
+import {integrate, lyapunov, mulberry32, boxDimension, funMeasure} from '../../js/integrate.js';
 
 const defaults = sys => Object.fromEntries(sys.params.map(p => [p.k, p.def]));
 
@@ -44,4 +44,20 @@ test('Lyapunov: a stable spiral is negative, a periodic loop about zero, diverge
   assert.ok(lyapunov(SYSTEMS.lorenz, {sigma: 10, rho: 15, beta: 8 / 3}) < -.05);       // ρ below the Hopf value: spirals into a point
   assert.ok(Math.abs(lyapunov(SYSTEMS.rossler, {a: .2, b: .2, c: 2.5})) < .02);         // period-1 loop
   assert.equal(lyapunov(SYSTEMS.rossler, {a: .4, b: .05, c: 2}), -1);
+});
+
+test('box-counting dimension: about 1 for a loop, near 2 for the Lorenz attractor, -1 when the path diverges', () => {
+  const circle = {x0: [1, 0, 0], dt: .01, steps: 20000, skip: 0, f(s, P, o) { o[0] = -s[1]; o[1] = s[0]; o[2] = 0; }};
+  const D1 = boxDimension(circle, {});
+  assert.ok(Math.abs(D1 - 1) < .15, `circle D = ${D1}`);
+  const DL = boxDimension(SYSTEMS.lorenz, {sigma: 10, rho: 28, beta: 8 / 3});
+  assert.ok(DL > 1.5 && DL < 2.3, `Lorenz D = ${DL}`);
+  assert.equal(boxDimension(SYSTEMS.rossler, {a: .4, b: .05, c: 2}), -1);
+});
+
+test('funMeasure uses the dimension for funDim systems and the Lyapunov exponent otherwise', () => {
+  const P = {a: .2, b: .2, c: 5.7};
+  assert.equal(funMeasure(SYSTEMS.rossler, P), lyapunov(SYSTEMS.rossler, P));
+  const A = {}; SYSTEMS.aizawa.params.forEach(p => A[p.k] = p.def);
+  assert.equal(funMeasure(SYSTEMS.aizawa, A), boxDimension(SYSTEMS.aizawa, A));
 });
