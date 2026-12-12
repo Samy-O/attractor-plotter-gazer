@@ -13,10 +13,16 @@ import {measureMany} from './fun-zone.js';
 const NS='http://www.w3.org/2000/svg',cache={};
 export const hasFun=s=>!!(s.fun||s.funLyap||s.funDim);
 
-// Legend: swatch, 'Fun zone' (with '(computing…)' while a scan runs) and the system's ? tip
+/* Legend: swatch, 'Fun zone' and the system's ? tip. While a scan runs, the swatch is a spinner of the same size (class
+   busy), so the text never changes; screen readers get the busy state from the swatch's label and aria-busy. */
 export function funLegend(s){
-  const key=el('div','funKey'),lw=el('div','lw'),sw=el('i'),t=el('span');sw.setAttribute('aria-hidden','true');
-  t.textContent=s.fun?'Fun zone':'Fun zone (computing…)';lw.append(sw,t);
+  const key=el('div','funKey'),lw=el('div','lw'),sw=el('i'),t=el('span');
+  const busy=on=>{
+    sw.classList.toggle('busy',on);key.setAttribute('aria-busy',String(on));
+    if(on){sw.removeAttribute('aria-hidden');sw.setAttribute('role','img');sw.setAttribute('aria-label','Computing the fun zone');}
+    else{sw.removeAttribute('role');sw.removeAttribute('aria-label');sw.setAttribute('aria-hidden','true');}
+  };
+  t.textContent='Fun zone';busy(!s.fun);lw.append(sw,t);
   if(s.funTip){
     const b=el('button','info'),tp=el('span','tip');
     b.type='button';b.textContent='?';b.setAttribute('aria-label','About the fun zone');b.setAttribute('aria-expanded','false');
@@ -24,7 +30,7 @@ export function funLegend(s){
     wireInfo(b);lw.append(b,tp);
   }
   key.append(lw);
-  return {key,ready(){t.textContent='Fun zone';}};
+  return {key,ready(){busy(false);}};
 }
 
 /* Shade the zone. o: {s, svg, after (the shape the shading goes just above), x0, y0, bw, bh (the shape's box, in SVG
