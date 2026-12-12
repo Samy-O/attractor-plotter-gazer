@@ -124,7 +124,12 @@ input.num{width:110px;padding:3.3px 6.6px;font:500 13.2px var(--mono);text-align
 .padWrap{position:relative}
 .funKey{position:absolute;top:0;right:0;display:flex;align-items:center;gap:6.6px;margin:0;font-size:13.2px;color:var(--muted)}
 .funKey .tip{left:auto;right:0;width:260px}
-.funKey i{flex:none;width:15.4px;height:11px;border-radius:2.2px;background:color-mix(in srgb,var(--ink) 20%,var(--bg));border:1px solid var(--line)}
+.funKey i{flex:none;position:relative;box-sizing:content-box;width:15.4px;height:11px;border-radius:2.2px;background:color-mix(in srgb,var(--ink) 20%,var(--bg));border:1px solid var(--line)}
+/* while the zone is computed: a ring spinner in the swatch's place, same box, so nothing around it moves */
+.funKey i.busy{background:none;border-color:transparent}
+.funKey i.busy::after{content:"";position:absolute;inset:0;margin:auto;box-sizing:border-box;width:12px;height:12px;border-radius:50%;
+  border:2px solid color-mix(in srgb,var(--ink) 25%,transparent);border-top-color:var(--ink);animation:funSpin .8s linear infinite}
+@keyframes funSpin{to{transform:rotate(360deg)}}
 .stage{display:flex;flex-direction:column;min-width:0;min-height:0}
 .plotView{display:flex;flex-direction:column;flex:1;min-height:0;padding:17.6px;gap:13.2px}
 .gazeView{position:relative;flex:1;min-height:0;overflow:hidden}

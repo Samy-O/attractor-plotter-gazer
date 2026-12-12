@@ -1,8 +1,9 @@
 // The attractors: equations, default values, slider ranges, help texts and fun-zone tests. Pure data, no DOM.
 // Each system: x0 start point, dt, steps, skip, view angles, params [{k,label,min,max,step,def}], f(state, P, out)
-// writing the derivatives, and optionally fun(P) (exact fun-zone test) or funLyap (Lyapunov threshold) with funTip.
+// writing the derivatives, and optionally a fun zone with its funTip: fun(P) (exact test), funLyap (threshold on the
+// largest Lyapunov exponent) or funDim (threshold on the box-counting dimension of the drawn path). See fun-shade.js.
 // lyapSkip and lyapSteps lengthen the Lyapunov runs for systems whose transients are slow.
-// No fun zone where the chaotic region is scattered (Aizawa, Simone) or does not survive longer runs (Rabinovich-Fabrikant).
+// No fun zone for Simone (rich spots scattered over the triangle) or Rabinovich-Fabrikant (by choice, for now).
 
 /* ---------- Paper sizes (portrait, mm). Only ENABLED_PAPERS show in the menu. ---------- */
 export const PAPERS={A6:[105,148],A5:[148,210],A4:[210,297],A3:[297,420],A2:[420,594],A1:[594,841],A0:[841,1189],'2A0':[1189,1682]};
@@ -26,7 +27,11 @@ export const SYSTEMS={
     params:[{k:'a',label:'a',min:.5,max:1.2,step:.01,def:.95},{k:'b',label:'b',min:.3,max:1,step:.01,def:.7},{k:'c',label:'c',min:.2,max:1,step:.01,def:.6},
             {k:'d',label:'d',min:2,max:5,step:.05,def:3.5},{k:'e',label:'e',min:0,max:.6,step:.01,def:.25},{k:'f',label:'f',min:0,max:.3,step:.005,def:.1}],
     f(s,P,o){const x=s[0],y=s[1],z=s[2];o[0]=(z-P.b)*x-P.d*y;o[1]=P.d*x+(z-P.b)*y;
-      o[2]=P.c+P.a*z-z*z*z/3-(x*x+y*y)*(1+P.e*z)+P.f*z*x*x*x;}},
+      o[2]=P.c+P.a*z-z*z*z/3-(x*x+y*y)*(1+P.e*z)+P.f*z*x*x*x;},
+    /* box-counting dimension, not the Lyapunov exponent: from this start the classic shape is a long, slow approach onto
+       a loop (exponent ~0), and that approach is what makes the drawing */
+    funDim:1.3,
+    funTip:'Where the drawing fills out into a surface instead of tracing a simple loop: the path as drawn has a box-counting dimension above 1.3 (about 1 for a loop, 2 for a surface). It is computed numerically and smoothed, so take it as a hint.'},
   thomas:{name:'Thomas',x0:[1.1,1.1,-.01],dt:.05,steps:40000,skip:200,view:{spin:20,tilt:-55,roll:0},
     params:[{k:'b',label:'b (damping)',min:.05,max:.4,step:.001,def:.208186}],
     f(s,P,o){o[0]=Math.sin(s[1])-P.b*s[0];o[1]=Math.sin(s[2])-P.b*s[1];o[2]=Math.sin(s[0])-P.b*s[2];}},

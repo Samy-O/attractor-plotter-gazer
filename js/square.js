@@ -1,6 +1,7 @@
 import {state} from './state.js';
 import {el} from './controls.js';
 import {spokeOf,spokeVal} from './polygon.js';
+import {hasFun,funLegend,shadeFun} from './fun-shade.js';
 
 /* ---------- Parameter square: the polygon control's counterpart for systems with 2 parameters ----------
    The first parameter runs left to right, the second bottom to top. As on the polygon's spokes, the centre gives the
@@ -12,11 +13,12 @@ export function makeSquare(box,s,onSet){
   const dec=s.params.map(p=>(String(p.step).split('.')[1]||'').length);
   const txtOf=(i,v)=>s.params[i].label.split(' ')[0]+' '+v.toFixed(dec[i]);
   const w=Math.max(...[py.min,py.max,py.def].map(v=>txtOf(1,v).length))*6.7;   // room for the left label
+  const legend=hasFun(s)?funLegend(s):null,top=legend?30:6;   // with a fun zone, room above the square for its legend
   const svg=document.createElementNS(NS,'svg');
   const mk=(tag,cls,at)=>{const e=document.createElementNS(NS,tag);if(cls)e.setAttribute('class',cls);for(const k in at)e.setAttribute(k,at[k]);svg.append(e);return e;};
-  svg.setAttribute('viewBox',[-w-14,-6,S+w+20,S+32].map(v=>v.toFixed(1)).join(' '));
+  svg.setAttribute('viewBox',[-w-14,-top,S+w+20,S+26+top].map(v=>v.toFixed(1)).join(' '));
   svg.setAttribute('class','pad');svg.setAttribute('tabindex','0');svg.setAttribute('role','group');
-  mk('rect','tri',{x:0,y:0,width:S,height:S});
+  const shape=mk('rect','tri',{x:0,y:0,width:S,height:S});
   mk('line','med',{x1:c,y1:0,x2:c,y2:S});mk('line','med',{x1:0,y1:c,x2:S,y2:c});
   mk('path','ctr',{d:'M'+(c-4)+' '+c+'h8M'+c+' '+(c-4)+'v8'});   // centre = defaults
   const guides=[mk('line','guide'),mk('line','guide')],feet=[mk('circle','foot',{r:2.5}),mk('circle','foot',{r:2.5})];
@@ -25,9 +27,14 @@ export function makeSquare(box,s,onSet){
   const nm=s.params.map(p=>p.label.split(' ')[0]);
   const hint=el('p','hint');
   hint.textContent=`Left to right is ${nm[0]}, bottom to top is ${nm[1]}. The centre gives the default values, the edges the minimum and maximum.`;
-  const wrap=el('div','padWrap');wrap.append(svg);
+  const wrap=el('div','padWrap');wrap.append(svg);if(legend)wrap.append(legend.key);
   box.append(wrap,hint);
   let pos=[c,c],drag=false;
+  const clamp=v=>Math.max(0,Math.min(S,v));
+  if(legend)shadeFun({s,svg,after:shape,x0:0,y0:0,bw:S,bh:S,cacheKey:s.key+'|square',onReady:legend.ready,
+    inside:(x,y)=>x>=0&&x<=S&&y>=0&&y<=S,
+    valuesAt:(x,y)=>({[px.k]:spokeVal(px,clamp(x)/S),[py.k]:spokeVal(py,1-clamp(y)/S)}),
+    near:(x,y,G)=>Math.hypot(clamp(x)-x,clamp(y)-y)<1.5*G});
   function render(){
     const [x,y]=pos;
     knob.setAttribute('cx',x);knob.setAttribute('cy',y);
@@ -37,7 +44,6 @@ export function makeSquare(box,s,onSet){
     labels.forEach((t,i)=>{t.textContent=txt[i];});
     svg.setAttribute('aria-label','Parameter square: '+txt.join(', ')+'. Drag the point or use the arrow keys; Home returns to the defaults.');
   }
-  const clamp=v=>Math.max(0,Math.min(S,v));
   function moveTo(x,y){
     pos=[clamp(x),clamp(y)];
     onSet(0,spokeVal(px,pos[0]/S));onSet(1,spokeVal(py,1-pos[1]/S));

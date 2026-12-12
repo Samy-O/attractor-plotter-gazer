@@ -1,24 +1,38 @@
-// Runs batches of Lyapunov exponents in a Web Worker (fun-worker.js). If the browser cannot start the worker,
-// the same work runs on the main thread in short chunks, so the page stays responsive either way.
+// Runs fun-zone scans in a small pool of Web Workers (fun-worker.js), one share of the points each. If the browser cannot
+// start them, the same work runs on the main thread in short chunks, so the page stays responsive either way.
 import {SYSTEMS} from './systems.js';
-import {lyapunov} from './integrate.js';
+import {funMeasure} from './integrate.js';
 
-let worker = null, seq = 0;          // null: not tried yet; false: unavailable
-const waiting = new Map();           // id -> {resolve, key, points}
+// Leave a core for the page; 4 workers at most (more helps little on a scan of a few hundred points)
+const POOL = Math.max(1, Math.min(4, (globalThis.navigator?.hardwareConcurrency || 2) - 1));
+let workers = null, seq = 0;         // null: not tried yet; false: unavailable
+const waiting = new Map();           // id -> {resolve, key, points, out, left}
 
-function getWorker() {
-  if (worker !== null) return worker;
+function getWorkers() {
+  if (workers !== null) return workers;
   try {
-    worker = new Worker(new URL('./fun-worker.js', import.meta.url), {type: 'module'});
-    worker.onmessage = e => { const w = waiting.get(e.data.id); waiting.delete(e.data.id); if (w) w.resolve(e.data.out); };
-    worker.onerror = () => {         // e.g. module workers unsupported: finish everything on the main thread
-      worker = false;
-      for (const [id, w] of waiting) { waiting.delete(id); onMainThread(w.key, w.points).then(w.resolve); }
-    };
+    workers = [];
+    for (let i = 0; i < POOL; i++) {
+      const w = new Worker(new URL('./fun-worker.js', import.meta.url), {type: 'module'});
+      w.onmessage = e => {
+        const job = waiting.get(e.data.id);
+        if (!job) return;
+        e.data.idx.forEach((k, i) => { job.out[k] = e.data.out[i]; });
+        if (--job.left === 0) { waiting.delete(e.data.id); job.resolve(job.out); }
+      };
+      w.onerror = fallBack;
+      workers.push(w);
+    }
   } catch (e) {
-    worker = false;
+    fallBack();
   }
-  return worker;
+  return workers;
+}
+
+function fallBack() {                // e.g. module workers unsupported: finish everything on the main thread
+  if (workers) workers.forEach(w => w.terminate());
+  workers = false;
+  for (const [id, job] of waiting) { waiting.delete(id); onMainThread(job.key, job.points).then(job.resolve); }
 }
 
 function onMainThread(key, points) {
@@ -27,21 +41,26 @@ function onMainThread(key, points) {
     let i = 0;
     const chunk = () => {
       const t0 = performance.now();
-      for (; i < points.length && performance.now() - t0 < 25; i++) out[i] = points[i] ? lyapunov(sys, points[i]) : NaN;
+      for (; i < points.length && performance.now() - t0 < 25; i++) out[i] = points[i] ? funMeasure(sys, points[i]) : NaN;
       if (i < points.length) setTimeout(chunk, 0); else res(out);
     };
     setTimeout(chunk, 0);
   });
 }
 
-/* Largest Lyapunov exponent of system `key` for each parameter set in `points` (null entries are skipped).
-   Resolves to a Float32Array: NaN where skipped, -1 where the path diverged. */
-export function lyapunovMany(key, points) {
-  const w = getWorker();
-  if (!w) return onMainThread(key, points);
+/* The fun-zone measure of system `key` (see funMeasure) for each parameter set in `points` (null entries are skipped).
+   Resolves to a Float32Array: NaN where skipped, -1 where the path diverged. Points are dealt to the workers in turn,
+   so each gets a mix of quick (diverging) and slow regions. */
+export function measureMany(key, points) {
+  const ws = getWorkers();
+  if (!ws) return onMainThread(key, points);
   return new Promise(resolve => {
-    const id = ++seq;
-    waiting.set(id, {resolve, key, points});
-    w.postMessage({id, key, points});
+    const id = ++seq, k = ws.length;
+    waiting.set(id, {resolve, key, points, out: new Float32Array(points.length), left: k});
+    ws.forEach((w, j) => {
+      const idx = [];
+      for (let i = j; i < points.length; i += k) idx.push(i);
+      w.postMessage({id, key, idx, points: idx.map(i => points[i])});
+    });
   });
 }

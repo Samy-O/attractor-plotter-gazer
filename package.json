@@ -5,7 +5,7 @@
   "description": "A browser tool for exploring strange attractors and turning them into pen-plotter drawings.",
   "type": "module",
   "scripts": {
-    "serve": "python3 -m http.server 8000 --bind 127.0.0.1",
+    "serve": "python3 scripts/serve.py 8000",
     "check": "node scripts/check-syntax.js",
     "test:unit": "node --test \"tests/unit/*.test.js\"",
     "test:e2e": "playwright test",

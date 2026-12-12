@@ -388,16 +388,22 @@ function drawGaze(){
      const o=j-2*W2-1;if(o>=0){acc-=vz[o];cnt--;}
      const c=j-W2;if(c>=0&&c<m)vs[c]=acc/cnt;
    }}
-  const NB=64,P=[],end=[];
-  for(let b=0;b<NB;b++){P.push(new Path2D());end.push(-1);}
+  /* Each depth shade is drawn as a list of short paths (CHUNK segments at most), not as one path. Chrome rasterizes a
+     stroked path as a single filled outline, and its cost grows with how many of its edges cross each pixel row. When
+     hundreds of long segments pile up in one band (seen when the step size is too large for the system and the path
+     zigzags across the band), one path per shade cost 1.3 s per frame; short paths cut that to about 0.4 s. They look
+     the same: a shade is one opaque colour, so overlaps between chunks are invisible. */
+  const NB=64,CHUNK=256,P=[],cur=[],cnt=[],end=[];
+  for(let b=0;b<NB;b++){cur.push(new Path2D());P.push([cur[b]]);cnt.push(0);end.push(-1);}
   for(let j=1;j<m;j++){
     const d=dn((vs[j]+vs[j-1])*.5),b=Math.max(0,Math.min(NB-1,Math.floor(d*NB)));
-    if(end[b]!==j-1)P[b].moveTo(sx[j-1],sy[j-1]);
-    P[b].lineTo(sx[j],sy[j]);end[b]=j;
+    if(cnt[b]>=CHUNK){cur[b]=new Path2D();P[b].push(cur[b]);cnt[b]=0;end[b]=-1;}
+    if(end[b]!==j-1)cur[b].moveTo(sx[j-1],sy[j-1]);
+    cur[b].lineTo(sx[j],sy[j]);end[b]=j;cnt[b]++;
   }
   // far to near, so the bright near strokes are painted last
   // light sits at the viewer's eye: nearer = brighter and slightly thicker, with a gentle falloff
-  for(let b=0;b<NB;b++){const t=(b+.5)/NB;ctx.strokeStyle=shade(.5+.5*t);ctx.lineWidth=(.95+.3*t)*dpr;ctx.stroke(P[b]);}
+  for(let b=0;b<NB;b++){const t=(b+.5)/NB;ctx.strokeStyle=shade(.5+.5*t);ctx.lineWidth=(.95+.3*t)*dpr;for(const q of P[b])ctx.stroke(q);}
 }
 function syncView(){if(viewDirty)update();}
 function animating(){

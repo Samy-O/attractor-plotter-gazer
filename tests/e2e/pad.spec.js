@@ -68,6 +68,7 @@ test('rabfab: dragging to the bottom left gives both minimums, and the point fol
 
 for (const [key, exp] of Object.entries(SYSTEMS)) {
   test(`${key}: ${exp.tab.toLowerCase()} centre, top corner and Home`, async ({ page }) => {
+    test.setTimeout(60000);   // 40 key presses, each recomputing the path (Simone's is slow), while fun-zone scans share the CPU
     await selectSystem(page, key);
     await expect(page.locator('#ptab_pad')).toHaveText(exp.tab);
     await openPad(page);
@@ -148,7 +149,8 @@ test('Rössler computes its fun zone numerically and shades the chaotic side', a
   await openPad(page);
   expect((await worker).url()).toMatch(/\/js\/fun-worker\.js$/);
   const label = page.locator('.funKey span').first();
-  await expect(label).toHaveText('Fun zone', { timeout: 20000 });   // 'Fun zone (computing…)' until the scan is done
+  await expect(page.locator('.funKey i.busy')).toHaveCount(0, { timeout: 20000 });   // spinner until the scan is done
+  await expect(label).toHaveText('Fun zone');
   await expect(page.locator('.pad .fun')).toHaveCount(1);
   // points chosen from an offline Lyapunov map, well inside each region (weights for a, b, c)
   const expected = [
@@ -184,25 +186,65 @@ const NUMERIC_ZONES = {
     [[.86, .10, 0, 0, .04], false],          // λ ≈ -0.3
     [[.38, .15, .08, .10, .29], false],
   ],
+  // box-counting dimension D of the drawn path (about 1 for a loop, 2 for a surface)
+  aizawa: [
+    [[.07, .67, .23, .02, .01, 0], true],    // D ≈ 1.6
+    [[.02, .17, .62, .15, .02, .02], true],  // D ≈ 2.0
+    [[.81, .14, 0, 0, 0, .05], false],       // D ≈ 1.0: a loop
+    [[0, 0, 0, .12, .82, .06], false],
+  ],
 };
 for (const [key, expected] of Object.entries(NUMERIC_ZONES)) {
   test(`${key} shades its numerically computed fun zone`, async ({ page }) => {
+    test.setTimeout(60000);                  // the slowest scans (Aizawa, Simone) take several seconds
     await selectSystem(page, key);
     await openPad(page);
-    await expect(page.locator('.funKey span').first()).toHaveText('Fun zone', { timeout: 30000 });
+    await expect(page.locator('.funKey i.busy')).toHaveCount(0, { timeout: 50000 });
     await expect(page.locator('.pad .fun')).toHaveCount(1);
     for (const [w, fun] of expected) {
       const [x, y] = await padPoint(page, w);
-      expect(await shadedAt(page, x, y), `weights ${w.map(v => v.toFixed(2))}`).toBe(fun);
+      expect(await shadedAt(page, x, y), JSON.stringify(w)).toBe(fun);
     }
   });
 }
 
-test('systems with a scattered or unreliable chaotic region have no shading or legend', async ({ page }) => {
-  for (const k of ['aizawa', 'simone', 'rabfab']) {
+test('fun zone legend on the systems that have one, none on Simone and Rabinovich-Fabrikant', async ({ page }) => {
+  for (const [k, n] of [['lorenz', 1], ['rossler', 1], ['aizawa', 1], ['chen', 1], ['dadras', 1], ['chenlee', 1], ['simone', 0], ['rabfab', 0]]) {
     await selectSystem(page, k);
     await openPad(page);
-    await expect(page.locator('.pad .fun'), k).toHaveCount(0);
-    await expect(page.locator('.funKey'), k).toHaveCount(0);
+    await expect(page.locator('.funKey'), k).toHaveCount(n);
+    if (!n) await expect(page.locator('.pad .fun'), k).toHaveCount(0);
   }
+});
+
+test('while the zone is computed the swatch is a spinner of the same size, and the text never changes', async ({ page }) => {
+  test.setTimeout(60000);
+  await selectSystem(page, 'aizawa');                            // a scan of a few seconds
+  await openPad(page);
+  const key = page.locator('.funKey'), sw = key.locator('i'), label = key.locator('span').first();
+  await expect(sw).toHaveClass(/busy/);
+  await expect(sw).toHaveAttribute('aria-label', 'Computing the fun zone');
+  await expect(key).toHaveAttribute('aria-busy', 'true');
+  await expect(label).toHaveText('Fun zone');
+  await expect(page.locator('.pad .fun')).toHaveCount(0);
+  const busyBox = await sw.boundingBox();
+  const ring = await sw.evaluate(e => { const c = getComputedStyle(e, '::after'); return [parseFloat(c.width), parseFloat(c.height), c.animationName]; });
+  expect(ring).toEqual([12, 12, 'funSpin']);
+  await expect(sw).not.toHaveClass(/busy/, { timeout: 50000 });
+  await expect(page.locator('.pad .fun')).toHaveCount(1);        // the swatch returns once the zone is drawn
+  await expect(key).toHaveAttribute('aria-busy', 'false');
+  await expect(sw).toHaveAttribute('aria-hidden', 'true');
+  await expect(label).toHaveText('Fun zone');
+  expect(await sw.boundingBox()).toEqual(busyBox);               // same box: nothing around it moves
+});
+
+test('the scan runs in a pool of workers', async ({ page }) => {
+  const urls = [];
+  page.on('worker', w => urls.push(w.url()));
+  await selectSystem(page, 'rossler');
+  await openPad(page);
+  await expect(page.locator('.funKey i.busy')).toHaveCount(0, { timeout: 30000 });
+  const cores = await page.evaluate(() => navigator.hardwareConcurrency || 2);
+  expect(urls.length).toBe(Math.max(1, Math.min(4, cores - 1)));
+  urls.forEach(u => expect(u).toMatch(/\/js\/fun-worker\.js$/));
 });
