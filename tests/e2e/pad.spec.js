@@ -1,0 +1,208 @@
+// The parameter polygon: tabs, values at the centre and corners, dragging, keyboard, sync with the sliders, fun zone.
+import {test, expect, selectSystem, openPad, padLabels, sliderValue, padCorners, padPoint, dragKnobTo, shadedAt} from './helpers.js';
+
+// Defaults and extremes per system, in the same order as the polygon's corners
+const SYSTEMS = {
+  lorenz:  { tab: 'Triangle', centre: ['σ 10.0', 'ρ 28.0', 'β 2.667'], top: ['σ 30.0', 'ρ 5.0', 'β 0.500'] },
+  rossler: { tab: 'Triangle', centre: ['a 0.200', 'b 0.20', 'c 5.70'], top: ['a 0.400', 'b 0.05', 'c 2.00'] },
+  aizawa:  { tab: 'Hexagon',  centre: ['a 0.95', 'b 0.70', 'c 0.60', 'd 3.50', 'e 0.25', 'f 0.100'], top: ['a 1.20', 'b 0.30', 'c 0.20', 'd 2.00', 'e 0.00', 'f 0.000'] },
+  chen:    { tab: 'Triangle', centre: ['a 35.0', 'b 3.00', 'c 28.0'], top: ['a 45.0', 'b 1.00', 'c 15.0'] },
+  dadras:  { tab: 'Pentagon', centre: ['a 3.00', 'b 2.70', 'c 1.70', 'd 2.00', 'e 9.0'], top: ['a 5.00', 'b 1.00', 'c 0.50', 'd 0.50', 'e 3.0'] },
+  chenlee: { tab: 'Triangle', centre: ['a 5.0', 'b -10.0', 'c -3.80'], top: ['a 10.0', 'b -20.0', 'c -8.00'] },
+  simone:  { tab: 'Triangle', centre: ['a 5.51', 'b 4.84', 'scale 2.50'], top: ['a 12.00', 'b 1.00', 'scale 0.50'] },
+};
+
+test('the polygon is the default tab and Sliders switches the view', async ({ page }) => {
+  await expect(page.locator('#ptab_pad')).toHaveAttribute('aria-selected', 'true');
+  await expect(page.locator('#paramPad')).toBeVisible();
+  await expect(page.locator('#paramSliders')).toBeHidden();
+  await page.locator('#ptab_sliders').click();
+  await expect(page.locator('#ptab_sliders')).toHaveAttribute('aria-selected', 'true');
+  await expect(page.locator('#paramPad')).toBeHidden();
+  await expect(page.locator('#paramSliders')).toBeVisible();
+  // arrow keys move between the tabs
+  await page.locator('#ptab_sliders').press('ArrowRight');
+  await expect(page.locator('#paramPad')).toBeVisible();
+  await expect(page.locator('#ptab_pad')).toBeFocused();
+});
+
+test('the chosen view is kept when the system changes', async ({ page }) => {
+  await page.locator('#ptab_sliders').click();
+  await selectSystem(page, 'chen');
+  await expect(page.locator('#paramSliders')).toBeVisible();
+  await expect(page.locator('#paramPad')).toBeHidden();
+});
+
+test('systems with a single parameter have no tabs', async ({ page }) => {
+  for (const k of ['thomas', 'halvorsen']) {
+    await selectSystem(page, k);
+    await expect(page.locator('.ptabs'), k).toHaveCount(0);
+  }
+});
+
+test('rabfab: square with α across and γ up, edges at the extremes, Home at the defaults', async ({ page }) => {
+  await selectSystem(page, 'rabfab');
+  await expect(page.locator('#ptab_pad')).toHaveText('Square');
+  await openPad(page);
+  expect(await padLabels(page)).toEqual(['α 0.140', 'γ 0.100']);
+  const pad = page.locator('.pad');
+  for (let i = 0; i < 40; i++) await pad.press('Shift+ArrowUp');
+  expect(await padLabels(page)).toEqual(['α 0.140', 'γ 1.000']);
+  for (let i = 0; i < 40; i++) await pad.press('Shift+ArrowRight');
+  expect(await padLabels(page)).toEqual(['α 1.200', 'γ 1.000']);
+  expect(await sliderValue(page, 'alpha')).toBe('1.200');
+  await pad.press('Home');
+  expect(await padLabels(page)).toEqual(['α 0.140', 'γ 0.100']);
+});
+
+test('rabfab: dragging to the bottom left gives both minimums, and the point follows the sliders', async ({ page }) => {
+  await selectSystem(page, 'rabfab');
+  await openPad(page);
+  await dragKnobTo(page, -40, 230);                     // beyond the bottom left corner: kept on it
+  expect(await padLabels(page)).toEqual(['α 0.050', 'γ 0.010']);
+  expect(await sliderValue(page, 'gamma')).toBe('0.010');
+  await page.evaluate(() => { const r = document.getElementById('p_alpha'); r.value = '1.2'; r.dispatchEvent(new Event('input', { bubbles: true })); });
+  await expect(page.locator('.pad .knob')).toHaveAttribute('cx', '180');
+  expect(await padLabels(page)).toEqual(['α 1.200', 'γ 0.010']);
+});
+
+for (const [key, exp] of Object.entries(SYSTEMS)) {
+  test(`${key}: ${exp.tab.toLowerCase()} centre, top corner and Home`, async ({ page }) => {
+    await selectSystem(page, key);
+    await expect(page.locator('#ptab_pad')).toHaveText(exp.tab);
+    await openPad(page);
+    expect(await padLabels(page)).toEqual(exp.centre);
+    const pad = page.locator('.pad');
+    for (let i = 0; i < 40; i++) await pad.press('Shift+ArrowUp');   // the top corner is the first parameter
+    expect(await padLabels(page)).toEqual(exp.top);
+    await pad.press('Home');
+    expect(await padLabels(page)).toEqual(exp.centre);
+  });
+}
+
+test('dragging the point to a corner sets that parameter to its maximum and the sliders follow', async ({ page }) => {
+  await openPad(page);
+  const [, , beta] = await padCorners(page);
+  await dragKnobTo(page, beta[0], beta[1]);
+  expect(await padLabels(page)).toEqual(['σ 1.0', 'ρ 5.0', 'β 6.000']);
+  expect(await sliderValue(page, 'beta')).toBe('6.000');
+  expect(await sliderValue(page, 'sigma')).toBe('1.0');
+});
+
+test('dragging outside the triangle keeps the point on its edge', async ({ page }) => {
+  await openPad(page);
+  const [top] = await padCorners(page);
+  await dragKnobTo(page, top[0], top[1] - 80);        // far above the top corner
+  expect(await padLabels(page)).toEqual(['σ 30.0', 'ρ 5.0', 'β 0.500']);
+  const b = await page.locator('.pad .knob').boundingBox();
+  const t = await page.locator('.pad .tri').boundingBox();
+  expect(b.y + b.height / 2).toBeGreaterThanOrEqual(t.y - 1);
+});
+
+test('the point follows the sliders, and warns when their values are off the triangle', async ({ page }) => {
+  const note = page.locator('#paramPad .hint').nth(1);
+  await page.locator('#shuffle').click();
+  await openPad(page);
+  const labels = await padLabels(page);
+  for (const k of ['sigma', 'rho', 'beta']) {
+    expect(labels.join(' '), k).toContain(await sliderValue(page, k));
+  }
+  // σ at its maximum with ρ and β at their defaults is off the triangle (Shuffle's random values sometimes land on it)
+  await page.locator('#ptab_sliders').click();
+  await page.evaluate(() => { const s = document.getElementById('p_sigma'); s.value = s.max; s.dispatchEvent(new Event('input', { bubbles: true })); });
+  await openPad(page);
+  await expect(note).toBeVisible();
+  await page.locator('.pad').press('ArrowLeft');      // taking over with the point clears the warning
+  await expect(note).toBeHidden();
+});
+
+test('Lorenz shows the fun zone and its legend at the top right of the triangle', async ({ page }) => {
+  await openPad(page);
+  await expect(page.locator('.pad .fun')).toHaveCount(1);
+  const key = page.locator('.funKey');
+  await expect(key).toContainText('Fun zone');
+  const k = await key.boundingBox(), w = await page.locator('.padWrap').boundingBox();
+  expect(Math.abs(k.x + k.width - (w.x + w.width))).toBeLessThan(2);
+  expect(Math.abs(k.y - w.y)).toBeLessThan(2);
+  await key.locator('.info').click();
+  await expect(key.locator('.tip')).toBeVisible();
+});
+
+test('the fun zone shading agrees with the Lorenz chaos condition', async ({ page }) => {
+  await openPad(page);
+  // read the mask pixel under a few points of the triangle and compare with the condition evaluated on the
+  // values the point produces there
+  const samples = [[.30, .55, .15], [1 / 3, 1 / 3, 1 / 3], [.2, .2, .6], [.7, .2, .1], [.25, .65, .10], [.1, .8, .1]];
+  for (const w of samples) {
+    const [x, y] = await padPoint(page, w);
+    await dragKnobTo(page, x, y);
+    const [s, r, b] = (await padLabels(page)).map(t => parseFloat(t.split(' ')[1]));
+    const chaotic = s > b + 1 && r > s * (s + b + 3) / (s - b - 1);
+    expect(await shadedAt(page, x, y), `weights ${w.map(v => v.toFixed(2))} -> σ ${s}, ρ ${r}, β ${b}`).toBe(chaotic);
+  }
+});
+
+test('Rössler computes its fun zone numerically and shades the chaotic side', async ({ page }) => {
+  const worker = page.waitForEvent('worker');                       // the scan must run in the Web Worker
+  await selectSystem(page, 'rossler');
+  await openPad(page);
+  expect((await worker).url()).toMatch(/\/js\/fun-worker\.js$/);
+  const label = page.locator('.funKey span').first();
+  await expect(label).toHaveText('Fun zone', { timeout: 20000 });   // 'Fun zone (computing…)' until the scan is done
+  await expect(page.locator('.pad .fun')).toHaveCount(1);
+  // points chosen from an offline Lyapunov map, well inside each region (weights for a, b, c)
+  const expected = [
+    [[1 / 3, 1 / 3, 1 / 3], true],    // defaults: λ ≈ 0.06
+    [[.29, .21, .50], true],          // toward the c corner: chaotic
+    [[.10, .80, .10], false],         // toward the b corner: simple loop
+    [[.20, .70, .10], false],
+    [[.90, .05, .05], false],         // top corner: the path diverges
+  ];
+  for (const [w, fun] of expected) {
+    const [x, y] = await padPoint(page, w);
+    expect(await shadedAt(page, x, y), `weights ${w.map(v => v.toFixed(2))}`).toBe(fun);
+  }
+});
+
+// Numerical fun zones of the other systems: points chosen from an offline run of the same computation, deep inside or
+// well outside the smoothed zone (corner weights; λ is the exponent found there)
+const NUMERIC_ZONES = {
+  chen: [
+    [[.52, .02, .46], true],                 // λ ≈ 2.0
+    [[.93, .02, .05], false],                // λ ≈ -1.4: settles to a point
+    [[.10, .26, .64], false],                // λ ≈ 0.08
+  ],
+  chenlee: [
+    [[.69, .03, .28], true],                 // λ ≈ 2.3
+    [[.24, .28, .48], true],                 // λ ≈ 1.2
+    [[.65, .31, .04], false],                // λ ≈ 0.08
+    [[.27, .68, .05], false],
+  ],
+  dadras: [
+    [[.05, .19, .52, .19, .05], true],       // λ ≈ 0.56
+    [[.01, .01, .33, .64, .01], true],       // λ ≈ 0.53
+    [[.86, .10, 0, 0, .04], false],          // λ ≈ -0.3
+    [[.38, .15, .08, .10, .29], false],
+  ],
+};
+for (const [key, expected] of Object.entries(NUMERIC_ZONES)) {
+  test(`${key} shades its numerically computed fun zone`, async ({ page }) => {
+    await selectSystem(page, key);
+    await openPad(page);
+    await expect(page.locator('.funKey span').first()).toHaveText('Fun zone', { timeout: 30000 });
+    await expect(page.locator('.pad .fun')).toHaveCount(1);
+    for (const [w, fun] of expected) {
+      const [x, y] = await padPoint(page, w);
+      expect(await shadedAt(page, x, y), `weights ${w.map(v => v.toFixed(2))}`).toBe(fun);
+    }
+  });
+}
+
+test('systems with a scattered or unreliable chaotic region have no shading or legend', async ({ page }) => {
+  for (const k of ['aizawa', 'simone', 'rabfab']) {
+    await selectSystem(page, k);
+    await openPad(page);
+    await expect(page.locator('.pad .fun'), k).toHaveCount(0);
+    await expect(page.locator('.funKey'), k).toHaveCount(0);
+  }
+});
