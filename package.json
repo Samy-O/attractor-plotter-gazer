@@ -2,6 +2,7 @@
   "name": "attractor-plotter",
   "version": "1.0.0",
   "private": true,
+  "license": "MIT",
   "description": "A browser tool for exploring strange attractors and turning them into pen-plotter drawings.",
   "type": "module",
   "scripts": {
