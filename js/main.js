@@ -42,7 +42,8 @@ function buildStaticControls(){
     l.append(ck,document.createTextNode('Auto-rotate'));gz.append(l);
     ck.addEventListener('change',()=>{autoRot=ck.checked;startLoop();});
   }
-  ctl.rotSpeed=addSlider(gz,{id:'rotSpeed',label:'Rotation speed',min:2,max:60,step:1,unit:'°/s',value:state.rotSpeed,onInput:x=>{state.rotSpeed=x;}});
+  ctl.rotSpeed=addSlider(gz,{id:'rotSpeed',label:'Rotation speed',min:-60,max:60,step:1,unit:'°/s',value:state.rotSpeed,
+    tip:'Positive turns one way, negative the other. 0 stops the turning.',onInput:x=>{state.rotSpeed=x;startLoop();}});
   ctl.zoom=addSlider(gz,{id:'zoom',label:'Zoom',min:.2,max:8,log:true,fmt:v=>v.toFixed(2)+'x',value:state.gazeZoom,tip:'Magnification of the view. The mouse wheel or a pinch does the same.',onInput:x=>{state.gazeZoom=x;draw();}});
 
   const pg=$('paper');
@@ -408,14 +409,14 @@ function drawGaze(){
 function syncView(){if(viewDirty)update();}
 function animating(){
   const shim=shimActive()&&shimPlay;
-  return state.mode==='gaze'?(autoRot||dragging||shim||flowActive()||partActive()||Math.abs(velS)>.5||Math.abs(velT)>.5):shim;
+  return state.mode==='gaze'?((autoRot&&state.rotSpeed!==0)||dragging||shim||flowActive()||partActive()||Math.abs(velS)>.5||Math.abs(velT)>.5):shim;
 }
 function startLoop(){if(!rafId&&animating()){lastT=performance.now();rafId=requestAnimationFrame(loop);}}
 function loop(t){
   rafId=0;
   const dt=Math.min((t-lastT)/1000,.1);lastT=t;let moved=false;
   if(state.mode==='gaze'){
-    if(autoRot){state.spin=wrap180(state.spin+state.rotSpeed*dt);ctl.spin.set(Math.round(state.spin));moved=true;}
+    if(autoRot&&state.rotSpeed){state.spin=wrap180(state.spin+state.rotSpeed*dt);ctl.spin.set(Math.round(state.spin));moved=true;}
     if(dragging)moved=true;
     if(!dragging&&(Math.abs(velS)>.5||Math.abs(velT)>.5)){   // inertia after release: keep turning, decaying smoothly
       state.spin=wrap180(state.spin+velS*dt);
