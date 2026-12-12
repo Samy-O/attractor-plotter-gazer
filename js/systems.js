@@ -3,6 +3,7 @@
 // writing the derivatives, and optionally a fun zone with its funTip: fun(P) (exact test), funLyap (threshold on the
 // largest Lyapunov exponent) or funDim (threshold on the box-counting dimension of the drawn path). See fun-shade.js.
 // lyapSkip and lyapSteps lengthen the Lyapunov runs for systems whose transients are slow.
+// No fun zone for Simone (rich spots scattered over the triangle) or Rabinovich-Fabrikant (by choice, for now).
 
 /* ---------- Paper sizes (portrait, mm). Only ENABLED_PAPERS show in the menu. ---------- */
 export const PAPERS={A6:[105,148],A5:[148,210],A4:[210,297],A3:[297,420],A2:[420,594],A1:[594,841],A0:[841,1189],'2A0':[1189,1682]};
@@ -51,10 +52,7 @@ export const SYSTEMS={
     funTip:'Where to look for chaotic shapes: two paths that start almost together drift apart (largest Lyapunov exponent above 0.02), so the drawing keeps folding instead of closing into a loop or a point. It is computed numerically and smoothed, so take it as a hint: a few spots inside settle down, and a few outside are chaotic.'},
   rabfab:{name:'Rabinovich-Fabrikant',x0:[-1,0,.5],dt:.005,steps:30000,skip:500,view:{spin:0,tilt:-55,roll:0},
     params:[{k:'alpha',label:'α (alpha)',min:.05,max:1.2,step:.005,def:.14},{k:'gamma',label:'γ (gamma)',min:.01,max:1,step:.005,def:.1}],
-    f(s,P,o){const x=s[0],y=s[1],z=s[2];o[0]=y*(z-1+x*x)+P.gamma*x;o[1]=x*(3*z+1-x*x)+P.gamma*y;o[2]=-2*z*(P.alpha+x*y);},
-    /* box-counting dimension: the Lyapunov exponent here mostly measures long transients, which change with the run length */
-    funDim:1.3,
-    funTip:'Where the drawing fills out into a surface instead of tracing a simple loop: the path as drawn has a box-counting dimension above 1.3 (about 1 for a loop, 2 for a surface). Toward the top of the square the path blows up. It is computed numerically and smoothed, so take it as a hint.'},
+    f(s,P,o){const x=s[0],y=s[1],z=s[2];o[0]=y*(z-1+x*x)+P.gamma*x;o[1]=x*(3*z+1-x*x)+P.gamma*y;o[2]=-2*z*(P.alpha+x*y);}},
   chenlee:{name:'Chen-Lee',x0:[.2,.2,.2],dt:.004,steps:15000,skip:1000,view:{spin:20,tilt:-60,roll:0},
     params:[{k:'a',label:'a',min:1,max:10,step:.1,def:5},{k:'b',label:'b',min:-20,max:-1,step:.1,def:-10},{k:'c',label:'c',min:-8,max:-.5,step:.05,def:-3.8}],
     f(s,P,o){const x=s[0],y=s[1],z=s[2];o[0]=P.a*x-y*z;o[1]=P.b*y+x*z;o[2]=P.c*z+x*y/3;},
@@ -65,9 +63,7 @@ export const SYSTEMS={
   simone:{name:'Simone',x0:[1,2,3],dt:.02,steps:30000,skip:500,view:{spin:20,tilt:-60,roll:0},
     params:[{k:'a',label:'a',min:1,max:12,step:.01,def:5.51},{k:'b',label:'b',min:1,max:12,step:.01,def:4.84},{k:'scale',label:'scale',min:.5,max:4,step:.05,def:2.5}],
     f(s,P,o){const x=s[0],y=s[1],z=s[2],k=P.scale;
-      o[0]=k*(Math.sin(P.a*y)+Math.cos(P.b*z))-x;o[1]=k*(Math.sin(P.a*z)+Math.cos(P.b*x))-y;o[2]=k*(Math.sin(P.a*x)+Math.cos(P.b*y))-z;},
-    funDim:1.3,
-    funTip:'Where the drawing fills out into a surface instead of tracing a simple loop: the path as drawn has a box-counting dimension above 1.3 (about 1 for a loop, 2 for a surface). The shaded part, along the edge between the a and scale corners where b is low, is where it happens most reliably; lower down, rich spots are scattered among simple loops, so it is worth trying there too. Computed numerically and smoothed: take it as a hint.'}
+      o[0]=k*(Math.sin(P.a*y)+Math.cos(P.b*z))-x;o[1]=k*(Math.sin(P.a*z)+Math.cos(P.b*x))-y;o[2]=k*(Math.sin(P.a*x)+Math.cos(P.b*y))-z;}}
 };
 export const TAGS={sigma:'SIGMA',rho:'RHO',beta:'BETA',alpha:'ALPHA',gamma:'GAMMA'};  // other parameters print as their upper-case letter
 export const TIPS={

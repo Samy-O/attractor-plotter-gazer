@@ -27,7 +27,7 @@ The app is plain HTML, CSS and JavaScript modules, with no dependencies and no b
 1. Serve the folder with any static file server:
 
 ```sh
-npm run serve        # or: python3 -m http.server 8000
+npm run serve        # or: python3 scripts/serve.py 8000
 ```
 
 2. Open http://localhost:8000.
@@ -56,7 +56,7 @@ Fun zone is the area of the parameters polygon where the attractor is most likel
 
 ## Adding attractors
 
-To add an attractor, add an entry to `SYSTEMS` in `js/systems.js`. With 2 parameters it gets a square automatically, with 3 or more a polygon. For a fun zone, give it either `fun(P)` (an exact test) or `funLyap` (a threshold on the largest Lyapunov exponent), plus a `funTip`; `lyapSkip` and `lyapSteps` lengthen the exponent runs for systems with slow transients.
+To add an attractor, add an entry to `SYSTEMS` in `js/systems.js`. With 2 parameters it gets a square automatically, with 3 or more a polygon. For a fun zone, give it `fun(P)` (an exact test), `funLyap` (a threshold on the largest Lyapunov exponent) or `funDim` (a threshold on the box-counting dimension of the drawn path), plus a `funTip`; `lyapSkip` and `lyapSteps` lengthen the exponent runs for systems with slow transients.
 
 ## Testing
 

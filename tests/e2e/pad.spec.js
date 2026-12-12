@@ -193,17 +193,6 @@ const NUMERIC_ZONES = {
     [[.81, .14, 0, 0, 0, .05], false],       // D ≈ 1.0: a loop
     [[0, 0, 0, .12, .82, .06], false],
   ],
-  simone: [
-    [[.69, .03, .28], true],                 // D ≈ 1.75
-    [[.62, .36, .02], false],                // D ≈ 1.0
-    [[.03, .02, .95], false],
-  ],
-  rabfab: [                                  // square: SVG coordinates, α across and γ up
-    [{ xy: [156, 84] }, true],               // D ≈ 1.7
-    [{ xy: [66, 138] }, true],               // D ≈ 1.9
-    [{ xy: [24, 24] }, false],               // the path blows up
-    [{ xy: [114, 36] }, false],
-  ],
 };
 for (const [key, expected] of Object.entries(NUMERIC_ZONES)) {
   test(`${key} shades its numerically computed fun zone`, async ({ page }) => {
@@ -213,17 +202,18 @@ for (const [key, expected] of Object.entries(NUMERIC_ZONES)) {
     await expect(page.locator('.funKey i.busy')).toHaveCount(0, { timeout: 50000 });
     await expect(page.locator('.pad .fun')).toHaveCount(1);
     for (const [w, fun] of expected) {
-      const [x, y] = w.xy || await padPoint(page, w);
+      const [x, y] = await padPoint(page, w);
       expect(await shadedAt(page, x, y), JSON.stringify(w)).toBe(fun);
     }
   });
 }
 
-test('every system with a polygon or square has a fun zone legend', async ({ page }) => {
-  for (const k of ['lorenz', 'rossler', 'aizawa', 'chen', 'dadras', 'rabfab', 'chenlee', 'simone']) {
+test('fun zone legend on the systems that have one, none on Simone and Rabinovich-Fabrikant', async ({ page }) => {
+  for (const [k, n] of [['lorenz', 1], ['rossler', 1], ['aizawa', 1], ['chen', 1], ['dadras', 1], ['chenlee', 1], ['simone', 0], ['rabfab', 0]]) {
     await selectSystem(page, k);
     await openPad(page);
-    await expect(page.locator('.funKey'), k).toHaveCount(1);
+    await expect(page.locator('.funKey'), k).toHaveCount(n);
+    if (!n) await expect(page.locator('.pad .fun'), k).toHaveCount(0);
   }
 });
 
