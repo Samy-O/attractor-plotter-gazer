@@ -11,7 +11,11 @@
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 html,body{height:100%;margin:0}
 body{background:var(--bg);color:var(--ink);font:15.4px/1.45 var(--sans);display:flex;flex-direction:column}
-.title{margin:0;padding:17.6px 0 4px;font-size:17.6px;font-weight:600;letter-spacing:.01em}
+.titleRow{display:flex;align-items:center;justify-content:space-between;gap:8.8px;padding:17.6px 0 4px}
+.title{margin:0;font-size:17.6px;font-weight:600;letter-spacing:.01em}
+.repoLink{display:grid;place-items:center;width:28px;height:28px;margin-right:-4px;border-radius:6.6px;color:var(--muted)}
+.repoLink:hover,.repoLink:focus-visible{color:var(--ink)}
+.repoLink svg{width:20px;height:20px;fill:currentColor}
 .app{flex:1;min-height:0;display:grid;grid-template-columns:374px minmax(0,1fr)}
 .panel{overflow:auto;padding:0 17.6px 22px}
 /* Scrollbar: the native one is hidden (browsers make it grow on hover) and replaced by a fixed-width thumb that only shows while the pointer is over the controls */
@@ -161,8 +165,8 @@ canvas{display:block}
   .app[data-mode="gaze"] .gazeHint{left:374px}
   .app[data-mode="gaze"] .uiToggle{display:grid}
   .app[data-mode="gaze"].ui-off .panel{visibility:hidden;opacity:0}
-  .app[data-mode="gaze"].ui-off .gazeHint{left:0}
-  .panel{transition:opacity .2s}
+  .app[data-mode="gaze"].ui-off .gazeHint{visibility:hidden;opacity:0}   /* the eye button hides the hint line with the controls */
+  .panel,.gazeHint{transition:opacity .2s,visibility .2s}
 }
 @media (max-width:820px){
   html,body{height:auto}
