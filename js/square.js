@@ -24,11 +24,9 @@ export function makeSquare(box,s,onSet){
   const guides=[mk('line','guide'),mk('line','guide')],feet=[mk('circle','foot',{r:2.5}),mk('circle','foot',{r:2.5})];
   const knob=mk('circle','knob',{r:7});
   const labels=[mk('text',null,{x:c,y:S+20,'text-anchor':'middle'}),mk('text',null,{x:-10,y:c+4,'text-anchor':'end'})];
-  const nm=s.params.map(p=>p.label.split(' ')[0]);
-  const hint=el('p','hint');
-  hint.textContent=`Left to right is ${nm[0]}, bottom to top is ${nm[1]}. The centre gives the default values, the edges the minimum and maximum.`;
+  // how to read the square is explained in the About overlay (description.md)
   const wrap=el('div','padWrap');wrap.append(svg);if(legend)wrap.append(legend.key);
-  box.append(wrap,hint);
+  box.append(wrap);
   let pos=[c,c],drag=false;
   const clamp=v=>Math.max(0,Math.min(S,v));
   if(legend)shadeFun({s,svg,after:shape,x0:0,y0:0,bw:S,bh:S,cacheKey:s.key+'|square',onReady:legend.ready,

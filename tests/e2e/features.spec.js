@@ -154,6 +154,30 @@ test('About: the i button opens a see-through overlay that closes with its butto
   await expect(dlg).toBeVisible();
 });
 
+test('System: the equations sit in a collapsed box under the menu, and follow the system', async ({page}) => {
+  const box = page.locator('#eqBox'), code = page.locator('#eqCode');
+  const sel = await page.locator('section[data-sec="system"] > .row').first().boundingBox(), b = await box.boundingBox();
+  expect(b.y).toBeGreaterThanOrEqual(sel.y + sel.height - 1);       // right under the system menu
+  await expect(code).toBeHidden();                                  // closed at first
+  await box.locator('summary').click();
+  await expect(code).toHaveText('dx/dt = σ(y − x)\ndy/dt = x(ρ − z) − y\ndz/dt = xy − βz');
+  await selectSystem(page, 'thomas');
+  await expect(code).toBeVisible();                                 // stays open
+  await expect(code).toContainText('dx/dt = sin(y) − bx');
+  await box.locator('summary').click();
+  await expect(code).toBeHidden();
+});
+
+test('the polygon and square explain themselves in About, not under the shape', async ({page}) => {
+  await page.locator('#ptab_pad').click();
+  await expect(page.locator('#paramPad')).not.toContainText('Each corner');
+  await page.getByRole('button', {name: 'About', exact: true}).click();
+  const desc = page.locator('#aboutDesc');
+  for (const h of ['Parameter shapes', 'Triangle', 'Pentagon and hexagon', 'Square', 'Fun zone'])
+    await expect(desc.getByRole('heading', {name: h, exact: true})).toBeVisible();
+  await expect(desc).toContainText('Each corner is one parameter and its median');
+});
+
 test('About shows description.md as formatted text above the Controls list', async ({page}) => {
   await page.route('**/description.md', r => r.fulfill({contentType: 'text/markdown',
     body: '<!-- a note -->\n# Hello\n\nSome **bold** text and a [link](https://example.com).\n\n- one\n- two\n\n<script>window.bad = 1</script>'}));

@@ -1,6 +1,6 @@
 // App wiring: controls, parameter views, preview rendering (Plot and Gaze), animation loop, theme and export.
 import {state,LAYOUT,FEATURES,inMode,starsActive,partActive,flowActive,shimActive,labelActive,REDUCED_MOTION} from './state.js';
-import {PAPERS,ENABLED_PAPERS,SYSTEMS,TIPS} from './systems.js';
+import {PAPERS,ENABLED_PAPERS,SYSTEMS,TIPS,EQUATIONS} from './systems.js';
 import {$,el,enhanceSelect,addSlider,addCheck} from './controls.js';
 import {enhanceColor} from './color-picker.js';
 import {wireAbout} from './about.js';
@@ -128,6 +128,7 @@ function buildStaticControls(){
 
 function setSystem(key){
   const s=SYSTEMS[key];state.system=key;$('system').value=key;
+  $('eqCode').textContent=(EQUATIONS[key]||[]).join('\n');   // the box keeps its open or closed state across systems
   state.P={};
   const box=$('params');box.textContent='';paramCtl=[];
   box.classList.toggle('noLabel',!labelActive());

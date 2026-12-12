@@ -24,6 +24,26 @@ This app starts from one point, steps the equations forward in many small time s
 
 More on [Wikipedia](https://en.wikipedia.org/wiki/Attractor#Strange_attractor).
 
+# Parameter shapes
+
+Systems with 2 or more parameters can be set with sliders, or with a shape under the **Square** or polygon tab.
+
+## Triangle
+
+Each corner is one parameter and its median is that parameter's slider. The centre gives the default values. Moving toward a corner raises that parameter and lowers the other two.
+
+## Pentagon and hexagon
+
+Each corner is one parameter. The centre gives the default values. Moving toward a corner raises that parameter and lowers the others. The dot on each spoke shows its value: centre is the minimum, halfway the default, the corner the maximum.
+
+## Square
+
+Left to right is the first parameter, bottom to top the second. The centre gives the default values, the edges the minimum and maximum.
+
+# Fun zone
+
+The fun zone is the area of the parameter polygon where the attractor is most likely to adopt its characteristic chaotic form. It is computed numerically then smoothed out, and should be used as a hint to where to look for interesting shapes. Mistakes and happy accidents can still happen inside and outside the fun zone.
+
 # Inspirations
 
 - evoluteur's [strange attractors](https://evoluteur.github.io/strange-attractors/#attr=Clifford&palette=Aurora&gamma=2&turn=20&tilt=80&p=-2.126,-1.699,1.787,1.2)
