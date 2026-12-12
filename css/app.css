@@ -13,9 +13,28 @@ html,body{height:100%;margin:0}
 body{background:var(--bg);color:var(--ink);font:15.4px/1.45 var(--sans);display:flex;flex-direction:column}
 .titleRow{display:flex;align-items:center;justify-content:space-between;gap:8.8px;padding:17.6px 0 4px}
 .title{margin:0;font-size:17.6px;font-weight:600;letter-spacing:.01em}
-.repoLink{display:grid;place-items:center;width:28px;height:28px;margin-right:-4px;border-radius:6.6px;color:var(--muted)}
-.repoLink:hover,.repoLink:focus-visible{color:var(--ink)}
+.titleIcons{display:flex;align-items:center;gap:2px;margin-right:-4px}
+.repoLink,.aboutBtn{display:grid;place-items:center;width:28px;height:28px;padding:0;border:0;border-radius:6.6px;background:none;color:var(--muted);cursor:pointer}
+.repoLink:hover,.repoLink:focus-visible,.aboutBtn:hover,.aboutBtn:focus-visible{color:var(--ink)}
 .repoLink svg{width:20px;height:20px;fill:currentColor}
+.aboutBtn svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round}
+.aboutBtn .dot{fill:currentColor}
+
+/* About overlay: covers the page, which stays faintly visible through it (see-through background and a light blur) */
+.about{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;overflow:auto;
+  background:color-mix(in srgb,var(--bg) 84%,transparent);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);color:var(--ink)}
+.about::backdrop{background:transparent}
+.about[open]{animation:aboutIn .18s ease-out}
+@keyframes aboutIn{from{opacity:0}}
+.aboutBody{position:relative;box-sizing:border-box;max-width:680px;margin:0 auto;padding:64px 28px 64px;line-height:1.65}
+.aboutBody h2{margin:0 0 22px;font-size:22px;font-weight:600;letter-spacing:.01em}
+.aboutText h3{margin:28px 0 8.8px;font-size:15.4px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+.aboutText p,.aboutText ul,.aboutText ol{margin:0 0 13.2px}
+.aboutText ul,.aboutText ol{padding-left:22px}
+.aboutText a{color:var(--ink);text-underline-offset:3px}
+.aboutClose{position:absolute;top:56px;right:20px;display:grid;place-items:center;width:36px;height:36px;padding:0;border:1px solid var(--line);border-radius:50%;background:none;color:var(--muted);cursor:pointer}
+.aboutClose:hover,.aboutClose:focus-visible{color:var(--ink);border-color:var(--ink)}
+.aboutClose svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round}
 .app{flex:1;min-height:0;display:grid;grid-template-columns:374px minmax(0,1fr)}
 .panel{overflow:auto;padding:0 17.6px 22px}
 /* Scrollbar: the native one is hidden (browsers make it grow on hover) and replaced by a fixed-width thumb that only shows while the pointer is over the controls */

@@ -131,6 +131,33 @@ test('the GitHub link sits at the right of the title row and opens the repo in a
   expect(Math.abs((l.y + l.height / 2) - (t.y + t.height / 2))).toBeLessThan(3); // vertically centred on the title
 });
 
+test('About: the i button opens a see-through overlay that closes with its button, Escape or a click outside the text', async ({page}) => {
+  const btn = page.getByRole('button', {name: 'About', exact: true}), dlg = page.getByRole('dialog', {name: 'About'});
+  await expect(dlg).toBeHidden();
+  const b = await btn.boundingBox(), g = await page.locator('.repoLink').boundingBox();
+  expect(b.x + b.width).toBeLessThanOrEqual(g.x);                 // just left of the GitHub icon, on the title row
+  expect(Math.abs((b.y + b.height / 2) - (g.y + g.height / 2))).toBeLessThan(2);
+  const reopen = async () => { await btn.click(); await expect(dlg).toBeVisible(); };
+  await reopen();
+  // see-through: the overlay's background is partly transparent and blurs what is behind
+  const bg = await dlg.evaluate(e => { const c = getComputedStyle(e); return {bg: c.backgroundColor, blur: c.backdropFilter}; });
+  expect(bg.bg).toMatch(/0\.8\d*\)$|\/ 0\.8\d*\)$/);
+  expect(bg.blur).toContain('blur');
+  await expect(page.getByRole('button', {name: 'Close'})).toBeFocused();
+  await page.getByRole('button', {name: 'Close'}).click();
+  await expect(dlg).toBeHidden();
+  await expect(btn).toBeFocused();                                 // focus returns to the i button
+  await reopen();
+  await page.keyboard.press('Escape');
+  await expect(dlg).toBeHidden();
+  await reopen();
+  await page.mouse.click(20, 400);                                 // the see-through area left of the text column
+  await expect(dlg).toBeHidden();
+  await reopen();
+  await page.locator('.aboutText').click();                        // a click on the text keeps it open
+  await expect(dlg).toBeVisible();
+});
+
 for (const font of ['plain', 'block', 'hand']) {
   test(`Plot: label in the ${font} font`, async ({page}) => {
     await plot(page);

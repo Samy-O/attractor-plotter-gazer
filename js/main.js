@@ -3,6 +3,7 @@ import {state,LAYOUT,FEATURES,inMode,starsActive,partActive,flowActive,shimActiv
 import {PAPERS,ENABLED_PAPERS,SYSTEMS,TIPS} from './systems.js';
 import {$,el,enhanceSelect,addSlider,addCheck} from './controls.js';
 import {enhanceColor} from './color-picker.js';
+import {wireAbout} from './about.js';
 import {integrate} from './integrate.js';
 import {POLY_NAMES} from './polygon.js';
 import {makePad} from './pad.js';
@@ -629,6 +630,7 @@ document.querySelectorAll('select').forEach(enhanceSelect);
 // colour pickers, with presets: pen and ink colours for the line, paper and screen tones for the background
 enhanceColor($('lineColor'),{presets:['#a8dcff','#ffffff','#111111','#e8d5a3','#ff7a6b','#7ee0b5','#c3a6ff','#ffb85c']});
 enhanceColor($('bgColor'),{presets:['#0e1114','#000000','#1b1f3a','#10231c','#2a1220','#f4f1ea','#ffffff','#e6ecf0']});
+wireAbout();
 setSystem('lorenz');
 
 /* ---------- Modes ---------- */
