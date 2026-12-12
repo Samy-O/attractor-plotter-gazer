@@ -28,13 +28,11 @@ test('Gaze: drag, wheel zoom, keyboard and hiding the controls', async ({page}) 
   await page.mouse.down(); await page.mouse.move(b.x + b.width * .7, b.y + b.height * .4, {steps: 5}); await page.mouse.up();
   await page.mouse.wheel(0, -300);
   await cv.focus(); await page.keyboard.press('ArrowLeft'); await page.keyboard.press('+');
-  await expect(page.locator('#gazeHint')).toBeVisible();
   await page.locator('#uiToggle').click();
   await expect(page.locator('.app')).toHaveClass(/ui-off/);
   await expect(page.locator('.panel')).toBeHidden();
-  await expect(page.locator('#gazeHint')).toBeHidden();        // the hint line hides with the controls
   await page.locator('#uiToggle').click();
-  await expect(page.locator('#gazeHint')).toBeVisible();
+  await expect(page.locator('.panel')).toBeVisible();
 });
 
 test('Gaze: Ctrl+drag rolls the view like a dial, plain drag does not, [ and ] roll from the keyboard', async ({page}) => {
@@ -70,7 +68,6 @@ test('Gaze: Ctrl+drag rolls the view like a dial, plain drag does not, [ and ] r
   expect(await val('roll')).toBe(v2.roll + 5);
   await page.keyboard.press(']');
   expect(await val('roll')).toBe(v2.roll);
-  await expect(page.locator('#gazeHint')).toContainText('Ctrl+drag to roll');
   // a Mac turns Ctrl+click into a right-click: the canvas cancels that menu
   expect(await page.locator('#gz').evaluate(e => !e.dispatchEvent(new MouseEvent('contextmenu', {ctrlKey: true, cancelable: true, bubbles: true})))).toBe(true);
 });
@@ -96,7 +93,6 @@ test('Gaze: double-click and the 0 key reset the view angles and the zoom', asyn
   await mess();
   await cv.focus(); await page.keyboard.press('0');
   await expect.poll(view).toEqual(start);
-  await expect(page.locator('#gazeHint')).toContainText('double-click to reset the view');
 });
 
 test('Gaze: rotation speed runs from -60 to 60, default 14; negative turns the other way and 0 stops', async ({page}) => {
@@ -129,6 +125,80 @@ test('the GitHub link sits at the right of the title row and opens the repo in a
   const l = await link.boundingBox(), t = await page.locator('.title').boundingBox(), p = await page.locator('.modes').boundingBox();
   expect(Math.abs(l.x + l.width - (p.x + p.width))).toBeLessThan(6);           // right edge lines up with the panel's content
   expect(Math.abs((l.y + l.height / 2) - (t.y + t.height / 2))).toBeLessThan(3); // vertically centred on the title
+});
+
+test('About: the i button opens a see-through overlay that closes with its button, Escape or a click outside the text', async ({page}) => {
+  const btn = page.getByRole('button', {name: 'About', exact: true}), dlg = page.getByRole('dialog', {name: 'About'});
+  await expect(dlg).toBeHidden();
+  const b = await btn.boundingBox(), g = await page.locator('.repoLink').boundingBox();
+  expect(b.x + b.width).toBeLessThanOrEqual(g.x);                 // just left of the GitHub icon, on the title row
+  expect(Math.abs((b.y + b.height / 2) - (g.y + g.height / 2))).toBeLessThan(2);
+  const reopen = async () => { await btn.click(); await expect(dlg).toBeVisible(); };
+  await reopen();
+  // see-through: the overlay's background is partly transparent and blurs what is behind
+  const bg = await dlg.evaluate(e => { const c = getComputedStyle(e); return {bg: c.backgroundColor, blur: c.backdropFilter}; });
+  expect(bg.bg).toMatch(/0\.8\d*\)$|\/ 0\.8\d*\)$/);
+  expect(bg.blur).toContain('blur');
+  await expect(page.getByRole('button', {name: 'Close'})).toBeFocused();
+  await page.getByRole('button', {name: 'Close'}).click();
+  await expect(dlg).toBeHidden();
+  await expect(btn).toBeFocused();                                 // focus returns to the i button
+  await reopen();
+  await page.keyboard.press('Escape');
+  await expect(dlg).toBeHidden();
+  await reopen();
+  await page.mouse.click(20, 400);                                 // the see-through area left of the text column
+  await expect(dlg).toBeHidden();
+  await reopen();
+  await page.locator('.aboutText').click();                        // a click on the text keeps it open
+  await expect(dlg).toBeVisible();
+});
+
+test('About shows description.md as formatted text above the Controls list', async ({page}) => {
+  await page.route('**/description.md', r => r.fulfill({contentType: 'text/markdown',
+    body: '<!-- a note -->\n# Hello\n\nSome **bold** text and a [link](https://example.com).\n\n- one\n- two\n\n<script>window.bad = 1</script>'}));
+  await page.reload();
+  await page.getByRole('button', {name: 'About', exact: true}).click();
+  const desc = page.locator('#aboutDesc');
+  await expect(desc.locator('h3')).toHaveText('Hello');
+  await expect(desc.locator('strong')).toHaveText('bold');
+  await expect(desc.getByRole('link', {name: 'link'})).toHaveAttribute('target', '_blank');
+  await expect(desc.locator('li')).toHaveText(['one', 'two']);
+  await expect(desc).toContainText('<script>window.bad = 1</script>');   // shown as text, never run
+  expect(await page.evaluate(() => window.bad)).toBeUndefined();
+  await expect(desc).not.toContainText('a note');
+  const d = await desc.boundingBox(), c = await page.locator('#controlsTitle').boundingBox();
+  expect(d.y + d.height).toBeLessThanOrEqual(c.y);
+});
+
+test('About: the real description.md loads; without it the Controls list still shows', async ({page}) => {
+  await expect(page.locator('#aboutDesc p').first()).not.toBeEmpty();
+  await expect(page.locator('#aboutDesc')).not.toHaveAttribute('aria-busy');
+  await page.route('**/description.md', r => r.fulfill({status: 404, body: ''}));
+  await page.reload();
+  await page.getByRole('button', {name: 'About', exact: true}).click();
+  await expect(page.locator('#aboutDesc')).not.toHaveAttribute('aria-busy');
+  await expect(page.locator('#aboutDesc')).toBeEmpty();
+  await expect(page.getByRole('heading', {name: 'Controls'})).toBeVisible();
+});
+
+test('About lists the Gaze controls, mouse and keyboard; no hint line under the view any more', async ({page}) => {
+  await expect(page.locator('.gazeView')).not.toContainText('Drag to rotate');
+  await page.getByRole('button', {name: 'About', exact: true}).click();
+  const dlg = page.getByRole('dialog', {name: 'About'});
+  await expect(dlg.getByRole('heading', {name: 'Controls'})).toBeVisible();
+  const rows = await dlg.locator('.aboutKeys').evaluateAll(ls => ls.flatMap(l =>
+    [...l.querySelectorAll('dt')].map(dt => dt.textContent.replace(/\s+/g, ' ').trim() + ' = ' + dt.nextElementSibling.textContent.trim())));
+  expect(rows).toEqual([
+    'Drag = Rotate (spin and tilt)',
+    'Ctrl + drag = Roll',                                         // ⌘ on a Mac
+    'Scroll, or pinch = Zoom',
+    'Double-click = Reset the view and the zoom',
+    '← → ↑ ↓ = Rotate (with Shift: bigger steps)',
+    '[ ] = Roll',
+    '+ − = Zoom',
+    '0 = Reset the view and the zoom',
+  ]);
 });
 
 for (const font of ['plain', 'block', 'hand']) {

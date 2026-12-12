@@ -13,9 +13,42 @@ html,body{height:100%;margin:0}
 body{background:var(--bg);color:var(--ink);font:15.4px/1.45 var(--sans);display:flex;flex-direction:column}
 .titleRow{display:flex;align-items:center;justify-content:space-between;gap:8.8px;padding:17.6px 0 4px}
 .title{margin:0;font-size:17.6px;font-weight:600;letter-spacing:.01em}
-.repoLink{display:grid;place-items:center;width:28px;height:28px;margin-right:-4px;border-radius:6.6px;color:var(--muted)}
-.repoLink:hover,.repoLink:focus-visible{color:var(--ink)}
+.titleIcons{display:flex;align-items:center;gap:2px;margin-right:-4px}
+.repoLink,.aboutBtn{display:grid;place-items:center;width:28px;height:28px;padding:0;border:0;border-radius:6.6px;background:none;color:var(--muted);cursor:pointer}
+.repoLink:hover,.repoLink:focus-visible,.aboutBtn:hover,.aboutBtn:focus-visible{color:var(--ink)}
 .repoLink svg{width:20px;height:20px;fill:currentColor}
+.aboutBtn svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round}
+.aboutBtn .dot{fill:currentColor}
+
+/* About overlay: covers the page, which stays faintly visible through it (see-through background and a light blur) */
+.about{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;overflow:auto;
+  background:color-mix(in srgb,var(--bg) 84%,transparent);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);color:var(--ink)}
+.about::backdrop{background:transparent}
+.about[open]{animation:aboutIn .18s ease-out}
+@keyframes aboutIn{from{opacity:0}}
+.aboutBody{position:relative;box-sizing:border-box;max-width:680px;margin:0 auto;padding:64px 28px 64px;line-height:1.65}
+.aboutBody h2{margin:0 0 22px;font-size:22px;font-weight:600;letter-spacing:.01em}
+.aboutText h3{margin:28px 0 8.8px;font-size:15.4px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+.aboutText p,.aboutText ul,.aboutText ol{margin:0 0 13.2px}
+.aboutText ul,.aboutText ol{padding-left:22px}
+.aboutText a{color:var(--ink);text-underline-offset:3px}
+/* description.md, rendered by js/markdown.js (# is an h3, ## an h4, and so on) */
+.aboutDesc>:first-child{margin-top:0}
+.aboutText h4,.aboutText h5,.aboutText h6{margin:22px 0 6.6px;font-size:1em;font-weight:600}
+.aboutText li+li{margin-top:4.4px}
+.aboutText blockquote{margin:0 0 13.2px;padding-left:15.4px;border-left:2px solid var(--line);color:var(--muted)}
+.aboutText code{font:inherit;font-size:.92em;padding:0 4px;border:1px solid var(--line);border-radius:4.4px}
+.aboutText pre{margin:0 0 13.2px;padding:11px 13.2px;border:1px solid var(--line);border-radius:6.6px;overflow:auto}
+.aboutText pre code{padding:0;border:0}
+.aboutText img{max-width:100%;height:auto;border-radius:6.6px}
+.aboutText hr{margin:22px 0;border:0;border-top:1px solid var(--line)}
+.aboutKeys{display:grid;grid-template-columns:minmax(160px,max-content) 1fr;gap:6.6px 22px;margin:0 0 17.6px}
+.aboutKeys dt{color:var(--ink);white-space:nowrap}
+.aboutKeys dd{margin:0;color:var(--muted)}
+.aboutText kbd{display:inline-block;min-width:1.4em;padding:0 5px;border:1px solid var(--line);border-bottom-width:2px;border-radius:4.4px;font:inherit;font-size:.9em;line-height:1.5;text-align:center}
+.aboutClose{position:absolute;top:56px;right:20px;display:grid;place-items:center;width:36px;height:36px;padding:0;border:1px solid var(--line);border-radius:50%;background:none;color:var(--muted);cursor:pointer}
+.aboutClose:hover,.aboutClose:focus-visible{color:var(--ink);border-color:var(--ink)}
+.aboutClose svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round}
 .app{flex:1;min-height:0;display:grid;grid-template-columns:374px minmax(0,1fr)}
 .panel{overflow:auto;padding:0 17.6px 22px}
 /* Scrollbar: the native one is hidden (browsers make it grow on hover) and replaced by a fixed-width thumb that only shows while the pointer is over the controls */
@@ -139,7 +172,6 @@ input.num{width:110px;padding:3.3px 6.6px;font:500 13.2px var(--mono);text-align
 .plotView{display:flex;flex-direction:column;flex:1;min-height:0;padding:17.6px;gap:13.2px}
 .gazeView{position:relative;flex:1;min-height:0;overflow:hidden}
 .gazeView canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;outline:none}
-.gazeHint{position:absolute;left:0;right:0;bottom:13px;text-align:center;color:var(--muted);font-size:13.2px;pointer-events:none}
 .plotView[hidden],.gazeView[hidden]{display:none}
 .modes{display:grid;grid-template-columns:1fr 1fr;margin:6px 0 2px}
 .modes button{border:1px solid var(--ink);background:transparent;color:var(--ink);padding:7.7px 0;letter-spacing:.06em;border-radius:6.6px 0 0 6.6px}
@@ -163,11 +195,9 @@ canvas{display:block}
 @media (min-width:821px){
   .app[data-mode="gaze"] .stage{position:absolute;inset:0;z-index:0}
   .app[data-mode="gaze"] .panel{position:relative;z-index:1;background:transparent}
-  .app[data-mode="gaze"] .gazeHint{left:374px}
   .app[data-mode="gaze"] .uiToggle{display:grid}
   .app[data-mode="gaze"].ui-off .panel{visibility:hidden;opacity:0}
-  .app[data-mode="gaze"].ui-off .gazeHint{visibility:hidden;opacity:0}   /* the eye button hides the hint line with the controls */
-  .panel,.gazeHint{transition:opacity .2s,visibility .2s}
+  .panel{transition:opacity .2s,visibility .2s}
 }
 @media (max-width:820px){
   html,body{height:auto}
