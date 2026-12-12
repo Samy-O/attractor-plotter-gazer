@@ -28,8 +28,23 @@ test('Gaze: drag, wheel zoom, keyboard and hiding the controls', async ({page}) 
   await page.mouse.down(); await page.mouse.move(b.x + b.width * .7, b.y + b.height * .4, {steps: 5}); await page.mouse.up();
   await page.mouse.wheel(0, -300);
   await cv.focus(); await page.keyboard.press('ArrowLeft'); await page.keyboard.press('+');
+  await expect(page.locator('#gazeHint')).toBeVisible();
   await page.locator('#uiToggle').click();
   await expect(page.locator('.app')).toHaveClass(/ui-off/);
+  await expect(page.locator('.panel')).toBeHidden();
+  await expect(page.locator('#gazeHint')).toBeHidden();        // the hint line hides with the controls
+  await page.locator('#uiToggle').click();
+  await expect(page.locator('#gazeHint')).toBeVisible();
+});
+
+test('the GitHub link sits at the right of the title row and opens the repo in a new tab', async ({page}) => {
+  const link = page.getByRole('link', {name: /Source code on GitHub/});
+  await expect(link).toHaveAttribute('href', 'https://github.com/Samy-O/attractor-plotter-gazer');
+  await expect(link).toHaveAttribute('target', '_blank');
+  await expect(link).toHaveAttribute('rel', /noopener/);
+  const l = await link.boundingBox(), t = await page.locator('.title').boundingBox(), p = await page.locator('.modes').boundingBox();
+  expect(Math.abs(l.x + l.width - (p.x + p.width))).toBeLessThan(6);           // right edge lines up with the panel's content
+  expect(Math.abs((l.y + l.height / 2) - (t.y + t.height / 2))).toBeLessThan(3); // vertically centred on the title
 });
 
 for (const font of ['plain', 'block', 'hand']) {
