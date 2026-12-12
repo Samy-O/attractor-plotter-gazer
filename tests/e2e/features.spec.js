@@ -37,6 +37,68 @@ test('Gaze: drag, wheel zoom, keyboard and hiding the controls', async ({page}) 
   await expect(page.locator('#gazeHint')).toBeVisible();
 });
 
+test('Gaze: Ctrl+drag rolls the view like a dial, plain drag does not, [ and ] roll from the keyboard', async ({page}) => {
+  await page.locator('#autoRot').uncheck();                       // keep spin still while measuring
+  const val = id => page.locator('#' + id).evaluate(e => +e.value);
+  const view = async () => ({spin: await val('spin'), tilt: await val('tilt'), roll: await val('roll')});
+  // the model's centre on screen: right of the floating panel, as in the app
+  const [cx, cy] = await page.evaluate(() => {
+    const r = document.getElementById('gz').getBoundingClientRect(), ox = document.querySelector('.panel').offsetWidth;
+    return [r.left + ox + (r.width - ox) / 2, r.top + r.height / 2];
+  });
+  const arc = async (from, to, ctrl) => {                         // drag along a circle of radius 150 around the centre
+    const at = a => [cx + 150 * Math.cos(a * Math.PI / 180), cy - 150 * Math.sin(a * Math.PI / 180)];
+    if (ctrl) await page.keyboard.down('Control');
+    await page.mouse.move(...at(from)); await page.mouse.down();
+    for (let i = 1; i <= 18; i++) await page.mouse.move(...at(from + (to - from) * i / 18));
+    await page.waitForTimeout(200);                               // hold still before release: no fling
+    await page.mouse.up();
+    if (ctrl) await page.keyboard.up('Control');
+  };
+  const v0 = await view();
+  await arc(0, 90, true);                                         // right to top: a quarter turn counterclockwise
+  const v1 = await view();
+  expect(v1.roll - v0.roll).toBeGreaterThan(85);
+  expect(v1.roll - v0.roll).toBeLessThan(95);
+  expect([v1.spin, v1.tilt]).toEqual([v0.spin, v0.tilt]);
+  await arc(90, 0, false);                                        // the same path without Ctrl: spin and tilt, no roll
+  const v2 = await view();
+  expect(v2.roll).toBe(v1.roll);
+  expect(v2.spin === v1.spin && v2.tilt === v1.tilt).toBe(false);
+  await page.locator('#gz').focus();
+  await page.keyboard.press('[');
+  expect(await val('roll')).toBe(v2.roll + 5);
+  await page.keyboard.press(']');
+  expect(await val('roll')).toBe(v2.roll);
+  await expect(page.locator('#gazeHint')).toContainText('Ctrl+drag to roll');
+  // a Mac turns Ctrl+click into a right-click: the canvas cancels that menu
+  expect(await page.locator('#gz').evaluate(e => !e.dispatchEvent(new MouseEvent('contextmenu', {ctrlKey: true, cancelable: true, bubbles: true})))).toBe(true);
+});
+
+test('Gaze: double-click and the 0 key reset the view angles and the zoom', async ({page}) => {
+  await page.locator('#autoRot').uncheck();
+  const cv = page.locator('#gz'), b = await cv.boundingBox();
+  const view = () => page.evaluate(() => ['spin', 'tilt', 'roll', 'zoom'].map(id => +(+document.getElementById(id).value).toFixed(3)));
+  // Lorenz's starting view: spin 0, tilt -90, roll 0, and the zoom slider as loaded (zoom 1; auto-rotate has already
+  // moved the spin by the time the test starts, so that is set explicitly)
+  const start = [0, -90, 0, (await view())[3]];
+  const mess = async () => {
+    await page.mouse.move(b.x + b.width * .6, b.y + b.height * .5);
+    await page.mouse.down(); await page.mouse.move(b.x + b.width * .7, b.y + b.height * .4, {steps: 5}); await page.mouse.up();
+    await page.mouse.wheel(0, -300);
+    await cv.focus(); await page.keyboard.press('[');
+    await page.waitForTimeout(500);                                // let any fling settle
+    expect(await view()).not.toEqual(start);
+  };
+  await mess();
+  await cv.dblclick({position: {x: b.width * .3, y: 20}});         // away from the drag path
+  await expect.poll(view).toEqual(start);
+  await mess();
+  await cv.focus(); await page.keyboard.press('0');
+  await expect.poll(view).toEqual(start);
+  await expect(page.locator('#gazeHint')).toContainText('double-click to reset the view');
+});
+
 test('Gaze: rotation speed runs from -60 to 60, default 14; negative turns the other way and 0 stops', async ({page}) => {
   const speed = page.locator('#rotSpeed');
   await expect(speed).toHaveAttribute('min', '-60');

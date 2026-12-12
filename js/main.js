@@ -291,7 +291,7 @@ function drawPlot(){
 }
 
 /* ---------- Gaze: full-bleed 3D view. Auto-rotates, drag to rotate, wheel or pinch to zoom ---------- */
-let autoRot=!REDUCED_MOTION,shimPlay=!REDUCED_MOTION,viewDirty=false,dragging=false,rafId=0,lastT=0,velS=0,velT=0,lastMv=0;   // vel*: drag inertia in deg/s
+let autoRot=!REDUCED_MOTION,shimPlay=!REDUCED_MOTION,viewDirty=false,dragging=false,rafId=0,lastT=0,velS=0,velT=0,velR=0,lastMv=0;   // vel*: drag inertia in deg/s (spin, tilt, roll)
 /* ---------- Particles: independent points, each integrated with the system's equations ---------- */
 const part={pos:null,n:0,key:''};
 let partClear=true;   // next frame starts from a clean canvas (otherwise old frames fade out slowly to make the trails)
@@ -409,7 +409,7 @@ function drawGaze(){
 function syncView(){if(viewDirty)update();}
 function animating(){
   const shim=shimActive()&&shimPlay;
-  return state.mode==='gaze'?((autoRot&&state.rotSpeed!==0)||dragging||shim||flowActive()||partActive()||Math.abs(velS)>.5||Math.abs(velT)>.5):shim;
+  return state.mode==='gaze'?((autoRot&&state.rotSpeed!==0)||dragging||shim||flowActive()||partActive()||Math.abs(velS)>.5||Math.abs(velT)>.5||Math.abs(velR)>.5):shim;
 }
 function startLoop(){if(!rafId&&animating()){lastT=performance.now();rafId=requestAnimationFrame(loop);}}
 function loop(t){
@@ -423,6 +423,10 @@ function loop(t){
       const t0=state.tilt;state.tilt=Math.max(-180,Math.min(0,t0+velT*dt));if(state.tilt!==t0+velT*dt)velT=0;
       ctl.spin.set(Math.round(state.spin));ctl.tilt.set(Math.round(state.tilt));
       const k=Math.exp(-dt/.12);velS*=k;velT*=k;moved=true;
+    }
+    if(!dragging&&Math.abs(velR)>.5){   // the same inertia for a roll drag
+      state.roll=wrap180(state.roll+velR*dt);ctl.roll.set(Math.round(state.roll));
+      velR*=Math.exp(-dt/.12);moved=true;
     }
   }
   if(state.mode==='gaze'&&partActive()){stepParticles(dt);moved=true;}
@@ -438,17 +442,36 @@ $('uiToggle').addEventListener('click',()=>{
 });
 (function(){
   const cv=$('gz'),ptr=new Map();let pinch=0;
+  if(/Mac|iPhone|iPad/.test(navigator.userAgentData?.platform||navigator.platform||''))$('rollKey').textContent='⌘';   // the hint names the Mac key
   const dist=()=>{const p=[...ptr.values()];return Math.hypot(p[0][0]-p[1][0],p[0][1]-p[1][1])||1;};
   const setZoom=z=>{state.gazeZoom=Math.max(.2,Math.min(8,z));ctl.zoom.set(state.gazeZoom);if(!animating())draw();};
   const nudge=(ds,dt)=>{state.spin=wrap180(state.spin+ds);state.tilt=Math.max(-180,Math.min(0,state.tilt+dt));ctl.spin.set(Math.round(state.spin));ctl.tilt.set(Math.round(state.tilt));};
+  const nudgeRoll=dr=>{state.roll=wrap180(state.roll+dr);ctl.roll.set(Math.round(state.roll));};
+  /* Ctrl (⌘ on a Mac) + drag rolls the view like a dial: roll changes by the angle the pointer sweeps around the
+     model's centre on screen, so the image follows the hand (positive roll turns it counterclockwise). */
+  let rolling=false;
+  const centre=()=>{   // the model's centre in client pixels: the canvas centre, or right of the floating panel (see drawGaze)
+    const r=cv.getBoundingClientRect(),ox=window.matchMedia('(min-width:821px)').matches&&!document.querySelector('.app').classList.contains('ui-off')?document.querySelector('.panel').offsetWidth:0;
+    return [r.left+ox+(r.width-ox)/2,r.top+r.height/2];
+  };
   cv.addEventListener('pointerdown',e=>{
-    cv.setPointerCapture(e.pointerId);ptr.set(e.pointerId,[e.clientX,e.clientY]);dragging=true;velS=velT=0;cv.style.cursor='grabbing';
+    cv.setPointerCapture(e.pointerId);ptr.set(e.pointerId,[e.clientX,e.clientY]);dragging=true;velS=velT=velR=0;cv.style.cursor='grabbing';
+    if(ptr.size===1)rolling=e.ctrlKey||e.metaKey;else rolling=false;
     if(ptr.size===2)pinch=dist();startLoop();
   });
+  cv.addEventListener('contextmenu',e=>{if(e.ctrlKey)e.preventDefault();});   // a Mac turns Ctrl+click into a right-click
   cv.addEventListener('pointermove',e=>{
     if(!ptr.has(e.pointerId))return;
     const p=ptr.get(e.pointerId),dx=e.clientX-p[0],dy=e.clientY-p[1];ptr.set(e.pointerId,[e.clientX,e.clientY]);
-    if(ptr.size===1){
+    if(ptr.size===1&&rolling){
+      const [cx,cy]=centre();
+      if(Math.hypot(e.clientX-cx,e.clientY-cy)<12||Math.hypot(p[0]-cx,p[1]-cy)<12)return;   // too near the centre for a stable angle
+      const dr=wrap180((Math.atan2(cy-e.clientY,e.clientX-cx)-Math.atan2(cy-p[1],p[0]-cx))*180/Math.PI);
+      nudgeRoll(dr);
+      const now=e.timeStamp,h=Math.max((now-lastMv)/1000,.004);lastMv=now;
+      velR=velR*.6+(dr/h)*.4;
+    }
+    else if(ptr.size===1){
       nudge(dx*.5,dy*.5);
       const now=e.timeStamp,h=Math.max((now-lastMv)/1000,.004);lastMv=now;   // smoothed drag velocity
       velS=velS*.6+(dx*.5/h)*.4;velT=velT*.6+(dy*.5/h)*.4;
@@ -460,21 +483,29 @@ $('uiToggle').addEventListener('click',()=>{
     ptr.delete(e.pointerId);pinch=0;
     if(ptr.size===0){
       dragging=false;cv.style.cursor='grab';
-      if(e.timeStamp-lastMv>120||e.type==='pointercancel'){velS=velT=0;}   // held still before release: no fling
-      else{const c=300;velS=Math.max(-c,Math.min(c,velS));velT=Math.max(-c,Math.min(c,velT));}
+      if(e.timeStamp-lastMv>120||e.type==='pointercancel'){velS=velT=velR=0;}   // held still before release: no fling
+      else{const c=300;velS=Math.max(-c,Math.min(c,velS));velT=Math.max(-c,Math.min(c,velT));velR=Math.max(-c,Math.min(c,velR));}
+      rolling=false;
       startLoop();
     }
   };
   cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
   cv.addEventListener('wheel',e=>{e.preventDefault();setZoom(state.gazeZoom*Math.exp(-e.deltaY*.0015));},{passive:false});
-  cv.addEventListener('dblclick',()=>setZoom(1));
+  // double-click (or the 0 key): back to the system's starting view and zoom, stopping any fling
+  const resetView=()=>{
+    const v=SYSTEMS[state.system].view;velS=velT=velR=0;
+    Object.assign(state,{spin:v.spin,tilt:v.tilt,roll:v.roll});ctl.spin.set(v.spin);ctl.tilt.set(v.tilt);ctl.roll.set(v.roll);
+    setZoom(1);
+  };
+  cv.addEventListener('dblclick',resetView);
   cv.addEventListener('keydown',e=>{
     const st=e.shiftKey?15:5;let ok=true;
     if(e.key==='ArrowLeft')nudge(-st,0);else if(e.key==='ArrowRight')nudge(st,0);
     else if(e.key==='ArrowUp')nudge(0,-st);else if(e.key==='ArrowDown')nudge(0,st);
+    else if(e.key==='[')nudgeRoll(st);else if(e.key===']')nudgeRoll(-st);   // roll: [ counterclockwise, ] clockwise
     else if(e.key==='+'||e.key==='=')setZoom(state.gazeZoom*1.15);
     else if(e.key==='-'||e.key==='_')setZoom(state.gazeZoom/1.15);
-    else if(e.key==='0')setZoom(1);
+    else if(e.key==='0')resetView();
     else ok=false;
     if(!ok)return;e.preventDefault();if(!animating())draw();
   });
