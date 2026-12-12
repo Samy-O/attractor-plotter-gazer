@@ -37,6 +37,44 @@ test('Gaze: drag, wheel zoom, keyboard and hiding the controls', async ({page}) 
   await expect(page.locator('#gazeHint')).toBeVisible();
 });
 
+test('Gaze: Ctrl+drag rolls the view like a dial, plain drag does not, [ and ] roll from the keyboard', async ({page}) => {
+  await page.locator('#autoRot').uncheck();                       // keep spin still while measuring
+  const val = id => page.locator('#' + id).evaluate(e => +e.value);
+  const view = async () => ({spin: await val('spin'), tilt: await val('tilt'), roll: await val('roll')});
+  // the model's centre on screen: right of the floating panel, as in the app
+  const [cx, cy] = await page.evaluate(() => {
+    const r = document.getElementById('gz').getBoundingClientRect(), ox = document.querySelector('.panel').offsetWidth;
+    return [r.left + ox + (r.width - ox) / 2, r.top + r.height / 2];
+  });
+  const arc = async (from, to, ctrl) => {                         // drag along a circle of radius 150 around the centre
+    const at = a => [cx + 150 * Math.cos(a * Math.PI / 180), cy - 150 * Math.sin(a * Math.PI / 180)];
+    if (ctrl) await page.keyboard.down('Control');
+    await page.mouse.move(...at(from)); await page.mouse.down();
+    for (let i = 1; i <= 18; i++) await page.mouse.move(...at(from + (to - from) * i / 18));
+    await page.waitForTimeout(200);                               // hold still before release: no fling
+    await page.mouse.up();
+    if (ctrl) await page.keyboard.up('Control');
+  };
+  const v0 = await view();
+  await arc(0, 90, true);                                         // right to top: a quarter turn counterclockwise
+  const v1 = await view();
+  expect(v1.roll - v0.roll).toBeGreaterThan(85);
+  expect(v1.roll - v0.roll).toBeLessThan(95);
+  expect([v1.spin, v1.tilt]).toEqual([v0.spin, v0.tilt]);
+  await arc(90, 0, false);                                        // the same path without Ctrl: spin and tilt, no roll
+  const v2 = await view();
+  expect(v2.roll).toBe(v1.roll);
+  expect(v2.spin === v1.spin && v2.tilt === v1.tilt).toBe(false);
+  await page.locator('#gz').focus();
+  await page.keyboard.press('[');
+  expect(await val('roll')).toBe(v2.roll + 5);
+  await page.keyboard.press(']');
+  expect(await val('roll')).toBe(v2.roll);
+  await expect(page.locator('#gazeHint')).toContainText('Ctrl+drag to roll');
+  // a Mac turns Ctrl+click into a right-click: the canvas cancels that menu
+  expect(await page.locator('#gz').evaluate(e => !e.dispatchEvent(new MouseEvent('contextmenu', {ctrlKey: true, cancelable: true, bubbles: true})))).toBe(true);
+});
+
 test('Gaze: rotation speed runs from -60 to 60, default 14; negative turns the other way and 0 stops', async ({page}) => {
   const speed = page.locator('#rotSpeed');
   await expect(speed).toHaveAttribute('min', '-60');
