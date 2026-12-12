@@ -79,3 +79,7 @@ On Linux, Chromium may also need system libraries: `npx playwright install-deps 
 ## Deployment
 
 The site is published to GitHub Pages by `.github/workflows/pages.yml` each time a pull request is merged into `main` (direct pushes to `main` are blocked). It runs the syntax check and unit tests, then publishes `index.html`, `css/` and `js/` as they are. Open pull requests get no preview: run the browser tests locally before merging. A manual redeploy is available from the Actions tab.
+
+## License
+
+[MIT](LICENSE)
