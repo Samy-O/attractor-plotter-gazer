@@ -6,3 +6,4 @@
 - [x] **Add inspirations.** Listed in the About overlay (`description.md`).
 - [ ] **Explore Gcode + serial integration.** Find a way to wrap SVG-> Gcode parser and serial sender to tool.  
 - [ ] **Test low-specs mode**. For less powerful devices, constrain computation-heavy parameters to a range that provides acceptable performance, and disable some QoL features/eye candy.
+- [x] **Copy a link to the current attractor.** The *Share* button (`js/share.js`).
