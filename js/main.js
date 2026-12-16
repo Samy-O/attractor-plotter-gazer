@@ -12,6 +12,7 @@ import {buildLabel} from './label.js';
 import {viewMatrix,rdp,starHash,starRays,wrap180} from './geometry.js';
 import {mixHex,hexRgb} from './color.js';
 import {buildSvg as svgDocument} from './svg.js';
+import {readLink,writeLink} from './share.js';
 
 const ctl={};          // programmatic access to sliders
 let paramCtl=[];       // sliders for the current system's equation parameters
@@ -126,13 +127,13 @@ function buildStaticControls(){
   $('reset').addEventListener('click',()=>setSystem(state.system));
 }
 
-function setSystem(key){
+function setSystem(key,from=null){   // from: the settings of a shared link, in place of the system's own
   const s=SYSTEMS[key];state.system=key;$('system').value=key;
   $('eqCode').textContent=(EQUATIONS[key]||[]).join('\n');   // the box keeps its open or closed state across systems
   state.P={};
   const box=$('params');box.textContent='';paramCtl=[];
   box.classList.toggle('noLabel',!labelActive());
-  state.labelKeys=s.params.slice(0,3).map(p=>p.k);
+  state.labelKeys=from?[...from.labelKeys]:s.params.slice(0,3).map(p=>p.k);
   const ticks=[];
   const syncTicks=()=>{const n=ticks.filter(c=>c.checked).length;ticks.forEach(c=>{c.disabled=!c.checked&&n>=3;});};
   // systems with 2 or more parameters get two views of them: the sliders, or a square (2, see makeSquare) or a polygon
@@ -164,7 +165,7 @@ function setSystem(key){
     presetSel=el('select');presetSel.id='preset';l.htmlFor='preset';l.textContent='Preset';
     const o0=el('option');o0.value='';o0.textContent='Custom';presetSel.append(o0);
     s.presets.forEach((pr,i)=>{const op=el('option');op.value=String(i);op.textContent=pr.name+' ('+s.params.map(p=>pr[p.k]).join(', ')+')';presetSel.append(op);});
-    presetSel.value='0';
+    presetSel.value=from?String(s.presets.findIndex(pr=>s.params.every(p=>pr[p.k]===from.P[p.k]))).replace('-1',''):'0';
     presetSel.addEventListener('change',()=>{
       if(presetSel.value==='')return;
       const pr=s.presets[+presetSel.value];
@@ -174,8 +175,8 @@ function setSystem(key){
     r.append(l,presetSel);sl.append(r);enhanceSelect(presetSel);
   }
   s.params.forEach(p=>{
-    state.P[p.k]=p.def;
-    const c=addSlider(sl,{id:'p_'+p.k,label:p.label,tip:(TIPS[key]||{})[p.k],min:p.min,max:p.max,step:p.step,value:p.def,editable:p.editable,onInput:v=>{state.P[p.k]=v;if(presetSel)presetSel.value='';schedule();},
+    state.P[p.k]=from?from.P[p.k]:p.def;
+    const c=addSlider(sl,{id:'p_'+p.k,label:p.label,tip:(TIPS[key]||{})[p.k],min:p.min,max:p.max,step:p.step,value:state.P[p.k],editable:p.editable,onInput:v=>{state.P[p.k]=v;if(presetSel)presetSel.value='';schedule();},
       tick:{checked:state.labelKeys.includes(p.k),title:'Print '+p.label+' in the label',
         onChange:()=>{state.labelKeys=s.params.filter((q,i)=>ticks[i].checked).map(q=>q.k);syncTicks();schedule();}}});
     ticks.push(c.cb);paramCtl.push(c);
@@ -185,9 +186,10 @@ function setSystem(key){
     pad=(two?makeSquare:makePad)(padBox,s,(i,v)=>{const p=s.params[i];state.P[p.k]=v;paramCtl[i].set(v);if(presetSel)presetSel.value='';schedule();});
     showView(state.paramView);
   }
-  Object.assign(state,{steps:s.steps,dt:s.dt,skip:s.skip,seed:0,spin:s.view.spin,tilt:s.view.tilt,roll:s.view.roll});
-  ctl.steps.set(s.steps);ctl.dt.set(s.dt);ctl.skip.set(s.skip);ctl.seed.set(0);
-  ctl.spin.set(s.view.spin);ctl.tilt.set(s.view.tilt);ctl.roll.set(s.view.roll);
+  const {steps,dt,skip,seed,spin,tilt,roll}=from||{...s,...s.view,seed:0};
+  Object.assign(state,{steps,dt,skip,seed,spin,tilt,roll});
+  ctl.steps.set(steps);ctl.dt.set(dt);ctl.skip.set(skip);ctl.seed.set(seed);
+  ctl.spin.set(Math.round(spin));ctl.tilt.set(Math.round(tilt));ctl.roll.set(Math.round(roll));
   schedule();
 }
 let pad=null;
@@ -416,7 +418,7 @@ function animating(){
 function startLoop(){if(!rafId&&animating()){lastT=performance.now();rafId=requestAnimationFrame(loop);}}
 function loop(t){
   rafId=0;
-  const dt=Math.min((t-lastT)/1000,.1);lastT=t;let moved=false;
+  const dt=Math.max(0,Math.min((t-lastT)/1000,.1));lastT=t;let moved=false;   // the first frame's time can be just before startLoop's
   if(state.mode==='gaze'){
     if(autoRot&&state.rotSpeed){state.spin=wrap180(state.spin+state.rotSpeed*dt);ctl.spin.set(Math.round(state.spin));moved=true;}
     if(dragging)moved=true;
@@ -624,15 +626,34 @@ if(window.claude&&typeof window.claude.use==='function'){
   window.claude.use('downloads').then(d=>{if(d){downloads=d;$('download').hidden=false;}}).catch(()=>{});
 }else $('download').hidden=false;   // standalone: the button uses a normal browser download
 
+/* ---------- Share: a link with all the settings ---------- */
+let shareTimer=0;
+$('share').addEventListener('click',async()=>{
+  const url=location.href.split('#')[0]+'#'+writeLink(state,autoRot),info=$('shareInfo');
+  try{await navigator.clipboard.writeText(url);}catch(e){prompt('The browser blocked the copy. Copy this link:',url);return;}
+  info.textContent='Link copied. It opens this attractor with all its settings.';
+  clearTimeout(shareTimer);shareTimer=setTimeout(()=>{info.textContent='';},4000);
+});
+function syncStatic(){   // the controls that do not take their first value from the state
+  ['lineColor','bgColor','paper','orient','partShape','labelFont','labelPos','speed','speedUp','lift'].forEach(k=>{$(k).value=state[k];});
+  Object.entries({starOn:'stars',partOn:'part',flowOn:'flow',shimOn:'shimmer',labelOn:'labelOn',bgSvg:'bgSvg'}).forEach(([id,k])=>{$(id).checked=state[k];});
+  Object.entries({starOpts:'stars',partOpts:'part',labelOpts:'labelOn'}).forEach(([id,k])=>{$(id).hidden=!state[k];});
+  ctl.persp.set(state.persp);
+}
+addEventListener('hashchange',()=>{if(readLink(location.hash))location.reload();});   // another link pasted in the same tab
+
 /* ---------- Start ---------- */
+const link=readLink(location.hash);
+if(link){Object.assign(state,link.settings);if(link.autoRot===false)autoRot=false;}
 applyTheme();
 buildStaticControls();
+syncStatic();
 document.querySelectorAll('select').forEach(enhanceSelect);
 // colour pickers, with presets: pen and ink colours for the line, paper and screen tones for the background
 enhanceColor($('lineColor'),{presets:['#a8dcff','#ffffff','#111111','#e8d5a3','#ff7a6b','#7ee0b5','#c3a6ff','#ffb85c']});
 enhanceColor($('bgColor'),{presets:['#0e1114','#000000','#1b1f3a','#10231c','#2a1220','#f4f1ea','#ffffff','#e6ecf0']});
 wireAbout();
-setSystem('lorenz');
+setSystem(state.system,link&&link.settings);
 
 /* ---------- Modes ---------- */
 function syncNeeds(){   // a section can depend on a feature being on (data-needs="stars"): hide it until then

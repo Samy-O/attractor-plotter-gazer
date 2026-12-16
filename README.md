@@ -10,6 +10,8 @@ A browser tool for exploring strange attractors in 3 dimensions, and turning the
 
 - **Plot mode:** draws the attractor as one continuous line on an A4 page and exports it as an SVG in millimetres. It can add a single-stroke text label and estimates the plotting time.
 
+*Share* copies a link that opens the same attractor, with all its settings.
+
 I included several of my favorite attractors (Lorenz, Aizawa, Thomas, Dadras,Rabinovich-Fabrikant, and more to come).
 
 ![Gaze mode: the Lorenz attractor drawn as a pale blue butterfly of looping lines on a dark background. On the left, the controls show the Lorenz system with its parameter triangle (σ 10.0, ρ 28.0, β 2.667), the point at the centre on the edge of a shaded fun zone.](docs/images/gaze.png)
@@ -47,6 +49,7 @@ npm run serve        # or: python3 scripts/serve.py 8000
 | `js/square.js` | the parameter square control, for systems with 2 parameters |
 | `js/fun-zone.js`, `js/fun-worker.js` | fun-zone scans in a Web Worker, with a main-thread fallback |
 | `js/geometry.js`, `js/font.js`, `js/svg.js`, `js/color.js`, `js/label.js` | view rotation and simplification, single-stroke fonts, SVG export, colours, the plotted label |
+| `js/share.js` | the link of the *Share* button: writing all settings to an address, and reading them back |
 | `js/state.js`, `js/controls.js` | shared settings, reusable form controls |
 | `js/about.js`, `js/markdown.js` | the About overlay; a small Markdown converter for `description.md` (raw HTML is shown as text) |
 
