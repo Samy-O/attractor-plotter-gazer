@@ -171,7 +171,7 @@ test('System: the equations sit in a collapsed box under the menu, and follow th
 test('About ends with a credits line: maker, Claude, licence and source links', async ({page}) => {
   await page.getByRole('button', {name: 'About', exact: true}).click();
   const foot = page.locator('.aboutFoot');
-  await expect(foot).toContainText('Made by Samy-O with Claude');
+  await expect(foot).toContainText('Made by Samy with Claude');
   await expect(foot.getByRole('link', {name: 'MIT license'})).toHaveAttribute('href', /\/blob\/main\/LICENSE$/);
   await expect(foot.getByRole('link', {name: 'Source on GitHub'})).toHaveAttribute('target', '_blank');
   const f = await foot.boundingBox(), k = await page.locator('.aboutKeys').last().boundingBox();
